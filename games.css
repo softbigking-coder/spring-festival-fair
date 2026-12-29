@@ -1,0 +1,41 @@
+dialog.game{width:min(480px,95vw);max-height:96dvh;padding:22px 25px 23px;overscroll-behavior:contain}
+dialog.game #close{z-index:10;top:10px;right:11px}
+.game .kicker{display:block;font:14px var(--song);color:#8f5730;letter-spacing:.12em;margin-bottom:6px}
+.game h2{font-size:clamp(23px,3.6vh,32px);margin:0 0 6px}
+#gameArea{position:relative}
+.game p{margin:0 auto 10px;max-width:390px;line-height:1.5;font-size:14px}
+.game .buttons,.score{display:flex;align-items:center;justify-content:center;gap:10px}
+.game .buttons{margin:8px auto 0}
+.game .buttons button,.takeBack{border:1px solid #bd804b;min-width:76px;min-height:39px;padding:7px 15px;border-radius:9px;font:bold 16px var(--song);color:#922617}
+.game .buttons .red,.game button[aria-pressed=true]{color:#ffefc5;background:linear-gradient(#c44624,#9d231b)}
+.game button:hover:not(:disabled){filter:brightness(1.08)}
+.game button:disabled{opacity:.5;cursor:default}
+.game button:focus-visible{outline:2px solid #d15313;outline-offset:1px}
+.score{justify-content:space-between;font-size:14px;letter-spacing:.04em;color:#7c311a;font-weight:bold;margin:8px 5px}
+#tileBoard,#maskGrid,#rack,.cutboard{width:100%;margin:0 auto;position:relative;border-radius:14px}
+#maskGrid,#rack,#tileBoard{background:linear-gradient(155deg,#673124,#42161b);box-shadow:inset 0 2px 7px #17061e80,0 0 0 2px #ad662e,inset 0 0 0 3px #ffd48444}
+#maskGrid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:4px;aspect-ratio:1;padding:8px;max-width:min(52dvh,420px);touch-action:none}
+#maskGrid button,#tileBoard button,#rack span{background:linear-gradient(#fff7db,#f5d49b);box-shadow:inset 0 -3px #c18142,0 2px 3px #260a13ab;border-radius:15%;padding:4%;min-height:0;min-width:0}
+#maskGrid svg,#tileBoard svg,#rack svg{display:block;width:100%;height:100%;pointer-events:none}
+#maskGrid button.picked,#tileBoard button.spot{background:#ffe160;outline:3px solid #ff9a16;outline-offset:-2px;box-shadow:0 0 10px #ffd179;z-index:4}
+#maskGrid button.popping{animation:popout .25s both}
+@keyframes popout{20%{transform:scale(1.12);background:#ffe990}to{transform:scale(.2) rotate(15deg);opacity:0}}
+#cue{height:23px;margin-top:8px;font-size:14px;line-height:23px;color:#a32216}
+#tileBoard{aspect-ratio:6.4/5.6;max-width:min(54dvh,420px);margin:10px auto 12px;background:repeating-linear-gradient(45deg,#512522,#512522 8px,#572623 8px,#572623 16px)}
+#tileBoard button{position:absolute;width:14.9%;aspect-ratio:1;transform:translate(-50%,-50%);padding:1%;border:1px solid #995729;box-shadow:inset 0 -3px #ce8341,0 4px 6px #1f0818ae}
+#tileBoard button:disabled{filter:brightness(.55) saturate(.65);opacity:1}
+#tileBoard button:active{transform:translate(-50%,-50%) scale(.9)}
+#rack{max-width:min(54dvh,420px);padding:6px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;border-radius:10px}
+#rack span{aspect-ratio:1}
+#rack span:empty{background:#280e18a6;box-shadow:inset 0 2px 3px #10031255,inset 0 0 0 1px #efbe7666}
+#rack svg{animation:arrive .19s ease-out}
+@keyframes arrive{from{opacity:.3;transform:translateY(-10px)}}
+.cutboard{max-width:min(50dvh,410px);aspect-ratio:1;background:#ffefc9;box-shadow:inset 0 0 24px #b9844540,inset 0 0 0 1px #ca874a;overflow:hidden}
+canvas#paperArt{position:relative;display:block;pointer-events:auto;touch-action:none;cursor:crosshair;filter:drop-shadow(1px 3px 2px #92341740)}
+#cutTools{margin-top:14px}#cutTools button{font-size:15px;gap:6px;min-width:0;padding:6px 12px}#cutTools b{background:currentColor;width:12px;height:12px;transform:rotate(45deg)}#cutTools [data-tool="0"] b{border-radius:90% 0}#cutTools [data-tool="2"] b{border-radius:50%}
+.finish{position:absolute;z-index:7;inset:-1px -4px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff0cfeb;backdrop-filter:blur(5px);border-radius:12px;animation:arrive .24s ease-out}
+.award{width:93px;height:93px;outline-offset:-9px;outline:2px solid #b42a19;border:4px solid #b42a19;border-radius:15px;transform:rotate(-9deg);display:grid;place-items:center;font:700 66px var(--song);color:#b42a19}
+.finish h3{font:700 24px var(--song);color:#912210;margin:22px 0 10px}
+.takeBack{margin-top:12px}
+@media(max-width:460px),(max-height:690px){dialog.game{padding:16px 15px 18px}.game .kicker{font-size:12px}.game p{font-size:13px;margin-bottom:7px}.game .buttons button{padding:6px 10px;min-width:62px;font-size:15px}#maskGrid{padding:6px;gap:3px}.game h2{font-size:24px}.score{font-size:13px;margin:6px 2px}#maskGrid,#tileBoard,.cutboard{max-width:min(54dvh,100%)}}
+@media(max-height:500px){dialog.game{width:94vw;max-height:94dvh}#gameArea{display:grid;grid-template-columns:46% 50%;grid-auto-rows:auto;gap:6px;align-items:center}#maskGrid,#tileBoard,.cutboard{grid-column:1;grid-row:1/6;max-width:63dvh}#gameArea p,.game .buttons,.score,#rack,#cue{grid-column:2}#gameArea p{margin:0}#gameArea .buttons{gap:4px}.game .kicker{display:none}.finish .award{width:58px;height:58px;font-size:32px}.finish h3{margin:10px auto}.finish{padding:6px}}
