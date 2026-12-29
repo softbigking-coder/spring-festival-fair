@@ -9,7 +9,7 @@ pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8z',help:'M12 22a10 10 0 1 0 0-20 10 
 plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M6 6l12 12M6 18 18 6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
 book:'M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1M5 12l4 1M15 10l4-1M15 13l4-1'};
 function icon(el,name){el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==='pause'?2.7:1.65)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
-$$('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+allEls('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
 const shops=[
  ['糖人摊','甜','日子甜甜，岁岁如意',-6,4,1.47,26],
  ['杂货摊','安','出入平安，万事顺遂',-2.55,4.78,1.52,-8],
@@ -51,18 +51,15 @@ function skyPaint(){
  }
  const fade=g.createLinearGradient(0,h*.55,0,h);fade.addColorStop(0,'transparent');fade.addColorStop(1,'#100d20');g.fillStyle=fade;g.fillRect(0,h*.55,w,h*.45)
 }
-function framing(m,id){
+function framing(){
  let a=width/height;
- if(m==='shop'){let [,,,x,y,z,b]=shops[id];return {x,y,z:z-.3,d:Math.max(5.75,4.8/a),p:14,a:b,depth:7}}
- if(m==='lion')return {x:1,y:-6.65,z:1.48,d:Math.max(6.6,6.26/a),p:24,a:0,depth:11};
- if(m==='stage')return {x:0,y:7.95,z:2.47,d:Math.max(7.3,7.7/a),p:9,a:0,depth:10};
- return {x:0,y:0,z:a<.9?2.3:2.42,d:Math.max(17.9,Math.min(35,17.45/a)),p:a<.85?34:25,a:0,depth:33};
+ return {x:0,y:0,z:a<.9?2.3:2.42,d:Math.max(17.9,Math.min(35,17.45/a)),p:a<.85?34:25,a:target.a,depth:33};
 }
 function resize(){
  width=innerWidth;height=innerHeight;dpr=Math.min(devicePixelRatio||1,1.75,Math.sqrt(2400000/(width*height)));
  for(let el of [fx,sky]){el.width=width*dpr;el.height=height*dpr;el.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
  skyPaint();renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);
- Object.assign(target,framing(mode,chosen));Object.assign(view,target);aim();
+ Object.assign(target,framing());Object.assign(view,target);aim();
 
 }
 addEventListener('resize',resize);
@@ -78,17 +75,20 @@ function refresh(){
 }
 function visit(m,id=0){
  mode=m;chosen=(id+7)%7;
- Object.assign(target,framing(m,chosen));$('#stall').hidden=m!=='shop';
- $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===m));
+ if(m==='all'||m==='stage')target.a=0;
+ if(m==='lion')target.a=9;
+ if((m==='lion'||m==='stage')&&!playing)$('#pause').click();
+ $('#stall').hidden=m!=='shop';
+ allEls('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===m));
  refresh();
 }
-function zoomBy(factor){target.d=clamp(target.d*factor,3.9,Math.max(26,framing('all',0).d+1))}
-$('#plus').onclick=()=>zoomBy(.8);$('#minus').onclick=()=>zoomBy(1.25);
 $('#next').onclick=()=>visit('shop',chosen+1);$('#back').onclick=()=>visit('shop',chosen-1);
 function loop(now){
  const dt=Math.min(.2,(now-prev)/1000);prev=now;
  if(sheet.open||document.hidden){requestAnimationFrame(loop);return}
  if(playing)clock+=dt;
+ if(!playing&&Math.abs(view.a-target.a)<.01&&!sparks.length&&loop.lastHover===hover&&loop.lastMode===mode+chosen&&loop.lastSize===width+':'+height&&loop.lastAngle===target.a){requestAnimationFrame(loop);return}
+ loop.lastAngle=target.a;loop.lastHover=hover;loop.lastMode=mode+chosen;loop.lastSize=width+':'+height;
  for(let k in view)view[k]=mix(view[k],target[k],1-Math.exp(-dt*6.3));
  aim();drawWorld();effects(dt);requestAnimationFrame(loop)
 }
@@ -105,7 +105,7 @@ function effects(dt){
  let g=pen;
  g.clearRect(0,0,width,height);
  g.save();g.globalCompositeOperation='lighter';
- if(mode==='all')for(let [a,b,c] of lamps){
+ for(let [a,b,c] of lamps){
    let x=(a+.012*Math.sin(clock*.19+7*c))*width,y=(.45-((b+clock*.009*(c+.35))%1)*.53)*height;
    if(y>height*.15&&Math.abs(x-width/2)<width*.33)continue;
    let size=2+c*5;g.save();g.translate(x,y);g.rotate(Math.sin(clock*.4+c*5)*.17);
@@ -129,7 +129,7 @@ function modal(html,game=false){sheet.classList.toggle('game',game);paper.innerH
 function book(){
  let done=stamps.size===7;
  modal('<h2>新春集福册</h2><p>'+(done?'七福齐聚，愿你新岁常欢喜！':'已集 '+stamps.size+' / 7 枚福印，点一枚印章去逛摊。')+'</p><div class="seals">'+shops.map(([name,word],i)=>'<button data-id="'+i+'" class="'+(stamps.has(i)?'got':'')+'"><b>'+word+'</b>'+name.replace('窗花','')+'</button>').join('')+'</div><button class="red" id="gift">'+(done?'保存新春福笺':'去集福')+'</button>');
- $$('.seals button').forEach(b=>b.onclick=()=>{sheet.close();visit('shop',+b.dataset.id);if(gameNames[chosen])playStall(chosen)});
+ allEls('.seals button').forEach(b=>b.onclick=()=>{sheet.close();visit('shop',+b.dataset.id);if(gameNames[chosen])playStall(chosen)});
  $('#gift').onclick=()=>{if(done)return card();sheet.close();visit('shop',shops.findIndex((_,j)=>!stamps.has(j)))}
 }
 function card(){
@@ -144,7 +144,7 @@ function card(){
 }
 $('#close').onclick=()=>sheet.close();sheet.onclick=e=>{if(e.target===sheet){let r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()}};
 $('#book').onclick=book;$('#help').onclick=()=>{
- modal('<h2>逛庙会</h2><section><b>看看四周</b><br>拖动旋转，滚轮或双指缩放。点「全景」回到街口。<br><br><b>赏表演</b><br>点舞狮或戏台看近景，点夜空放烟花。<br><br><b>集七福</b><br>点摊位，或用「逛摊」左右切换。剪纸、面具和杂货摊可玩游戏赢福印。集齐七枚后可保存新春福笺。进度保存在本机浏览器。</section><button id="go" class="red">开始游览</button>');$('#go').onclick=()=>sheet.close()
+ modal('<h2>逛庙会</h2><section><b>看看四周</b><br>左右拖动或按方向键转动视角，点「全景」回正。<br><br><b>赏表演</b><br>点舞狮或戏台打亮表演区，点夜空放烟花。<br><br><b>集七福</b><br>点摊位，或用「逛摊」左右切换。糖人、剪纸、面具和杂货摊可玩游戏赢福印。集齐七枚后可保存新春福笺。进度保存在本机浏览器。</section><button id="go" class="red">开始游览</button>');$('#go').onclick=()=>sheet.close()
 };
 $('#collect').onclick=()=>{
  if(gameNames[chosen])return playStall(chosen);
@@ -156,7 +156,7 @@ $('#collect').onclick=()=>{
 $('#pause').onclick=()=>{
  playing=!playing;let el=$('#pause');el.title=playing?'暂停动画':'继续播放';el.setAttribute('aria-label',el.title);icon(el,playing?'pause':'play')
 };
-$$('nav button').forEach(el=>el.onclick=()=>{let v=el.dataset.view;
+allEls('nav button').forEach(el=>el.onclick=()=>{let v=el.dataset.view;
  if(v==='fire')return celebrate();
  if(v==='shop')visit('shop',mode==='shop'?chosen+1:Math.max(0,shops.findIndex((_,j)=>!stamps.has(j))));else visit(v)
 });
@@ -171,20 +171,19 @@ function hit(x,y){
  if(pt.y>6&&Math.abs(pt.x)<4.8&&pt.y<15)return 9;
  return 0
 }
-let fingers=new Map(),drag,dist;
-function fingerDistance(){let [a,b]=[...fingers.values()];return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+let fingers=new Map(),drag;
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;fingers.set(e.pointerId,{x,y});hover=0;
  if(fingers.size===1)drag={x,y,a:target.a,p:target.p,moved:false};
- else{dist=fingerDistance();drag.moved=true}
+ else drag.moved=true;
 };
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY;
  if(!fingers.has(e.pointerId)){if(e.pointerType==='mouse'&&(!window.lastHover||performance.now()-window.lastHover>90)){window.lastHover=performance.now();hover=hit(x,y);canvas.style.cursor=hover?'pointer':'grab'}return}
  fingers.set(e.pointerId,{x,y});
- if(fingers.size===2){let current=fingerDistance();zoomBy(dist/current);dist=current;return}
+ if(fingers.size>1)return;
  let dx=x-drag.x,dy=y-drag.y;
- if(Math.abs(dx)+Math.abs(dy)>5){drag.moved=true;target.a=clamp(drag.a-dx*115/Math.max(width,420),-65,65);target.p=clamp(drag.p+dy*68/height,6,71)}
+ if(Math.abs(dx)+Math.abs(dy)>5){drag.moved=true;target.a=clamp(drag.a-dx*90/Math.max(width,420),-31,31)}
 };
 function endTouch(e){
  if(!fingers.has(e.pointerId))return;
@@ -198,11 +197,9 @@ function endTouch(e){
  }
 }
 canvas.onpointerup=canvas.onpointercancel=endTouch;
-canvas.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(clamp(e.deltaY,-140,140)*.00155))};
 addEventListener('keydown',e=>{
  if(sheet.open)return;
  if(e.key==='Escape'||e.key==='Home')visit('all');
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){let d=e.key==='ArrowLeft'?-1:1;mode==='shop'?visit('shop',chosen+d):target.a=clamp(target.a+10*d,-65,65)}
- if(e.key==='+'||e.key==='=')zoomBy(.8);if(e.key==='-')zoomBy(1.25)
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){let d=e.key==='ArrowLeft'?-1:1;target.a=clamp(target.a+8*d,-31,31)}
 });
 refresh();init();

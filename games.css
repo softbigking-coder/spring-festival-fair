@@ -39,3 +39,32 @@ canvas#paperArt{position:relative;display:block;pointer-events:auto;touch-action
 .takeBack{margin-top:12px}
 @media(max-width:460px),(max-height:690px){dialog.game{padding:16px 15px 18px}.game .kicker{font-size:12px}.game p{font-size:13px;margin-bottom:7px}.game .buttons button{padding:6px 10px;min-width:62px;font-size:15px}#maskGrid{padding:6px;gap:3px}.game h2{font-size:24px}.score{font-size:13px;margin:6px 2px}#maskGrid,#tileBoard,.cutboard{max-width:min(54dvh,100%)}}
 @media(max-height:500px){dialog.game{width:94vw;max-height:94dvh}#gameArea{display:grid;grid-template-columns:46% 50%;grid-auto-rows:auto;gap:6px;align-items:center}#maskGrid,#tileBoard,.cutboard{grid-column:1;grid-row:1/6;max-width:63dvh}#gameArea p,.game .buttons,.score,#rack,#cue{grid-column:2}#gameArea p{margin:0}#gameArea .buttons{gap:4px}.game .kicker{display:none}.finish .award{width:58px;height:58px;font-size:32px}.finish h3{margin:10px auto}.finish{padding:6px}}
+#tileBoard button{padding:.7%}
+#tileBoard button:disabled{filter:brightness(.70) saturate(.76)}
+#gameArea .cutboard{background:radial-gradient(ellipse at 45% 33%,#fff7d9,#f2d49b)}
+#gameArea #paperArt{filter:drop-shadow(1px 5px 4px #702c2040)}
+#bowl{width:100%;max-width:min(45dvh,390px);margin:0 auto;position:relative;aspect-ratio:360/414;overflow:hidden;border-radius:9px 9px 20px 20px;border:3px solid #a95129;outline:1px solid #d79651;box-shadow:inset 0 -6px #83391d,inset 0 0 23px #9d43283d;background:radial-gradient(circle at 12% 68%,#ffefb1 2%,transparent 33%),linear-gradient(#ffefd1,#f7bf71);touch-action:none;cursor:crosshair}
+#bowl:focus-visible{outline:2px solid #9a2317}
+#bowl:before,#bowl:after{content:'';position:absolute;width:35%;height:55%;top:34%;left:-13%;background:radial-gradient(ellipse 18% 10% at 42% 43%,#fff4d69c 98%,transparent),radial-gradient(ellipse 20% 8% at 65% 46%,#fff4d69c 98%,transparent),linear-gradient(transparent 49%,#fff4d69c 49%,#fff4d69c 52%,transparent 52%);pointer-events:none}
+#bowl:after{left:auto;right:-12%;top:9%;transform:scaleX(-1)}
+#bowl .dangerLine{position:absolute;left:0;right:0;top:15.45%;border-top:2px dashed #b826228c}
+#bowl.risk .dangerLine{border-color:#ed0000;box-shadow:0 0 12px 3px #ee32198f}
+#bowl .sweet,#sight{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+#sight{top:6.52%;transition:opacity .15s}
+#sight i{position:absolute;border-left:1.5px dashed #a7401c77;height:70vh;left:50%;top:100%;pointer-events:none}
+.toffee{display:inline-flex;position:relative;width:100%;aspect-ratio:1;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 35% 28%,#ffed9b 2%,var(--syrup) 58%,#a2350d 105%);box-shadow:inset 0 1px 2px #fffccb,inset 0 -2px 2px #a22d1670,0 2px 3px #68232155;border:1px solid #a2421280}
+.toffee:after{position:absolute;content:'';width:26%;height:10%;border-radius:100%;left:11%;top:12%;background:#fffce7c7;transform:rotate(-32deg)}
+.toffee svg{display:block;height:100%;width:100%}
+.sweet .toffee{animation:softPop .22s ease-out both}
+@keyframes softPop{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.sugarScore{max-width:min(45dvh,390px);margin:3px auto 7px}
+#nextDrop{display:flex;align-items:center}
+#nextDrop .toffee{width:28px}
+#gameArea .chain{display:flex;gap:3px;align-items:center;justify-content:space-between;color:#a64a21;font:bold 18px Georgia,serif;max-width:min(45dvh,390px);margin:11px auto}
+.chain .toffee{width:8%;filter:grayscale(.35);opacity:.65}
+.chain .grown,.chain .toffee:last-child{opacity:1;filter:none}
+.chain .toffee:last-child{width:11%;outline:2px solid #eda43f;outline-offset:1px}
+.king{width:112px;filter:drop-shadow(0 0 12px #f09a31aa)}
+.candyPop{position:absolute;z-index:3;color:white;white-space:nowrap;font:bold 20px Georgia,serif;text-shadow:0 2px 3px #980d04,0 0 5px #773720;pointer-events:none;animation:scoreFly .8s ease-out forwards}
+@keyframes scoreFly{0%{transform:translate(-50%,-10%) scale(.67)}30%{transform:translate(-50%,-130%) scale(1.06)}100%{transform:translate(-50%,-280%);opacity:0}}
+@media(max-height:500px){#bowl{grid-column:1;grid-row:1/6;max-width:50dvh}.sugarScore,#gameArea .chain{width:100%;max-width:100%;grid-column:2}}

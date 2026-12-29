@@ -1,5 +1,5 @@
 'use strict';
-const T=THREE, $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const T=THREE, $=s=>document.querySelector(s), allEls=s=>[...document.querySelectorAll(s)];
 const canvas=$('#world'), fx=$('#fx'), pen=fx.getContext('2d');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, rad=Math.PI/180;
 let width=innerWidth,height=innerHeight,dpr=1,ready=false,playing=true,clock=0,prev=0,mode='all',chosen=0,hover=0;
@@ -82,7 +82,7 @@ async function unpack(name){
  else {
    let r;
    for(let j=0;j<3;j++){
-     try {r=await fetch('assets/'+name+'.bin');if(!r.ok)throw Error(r.status);bytes=new Uint8Array(await r.arrayBuffer());break;}
+     try {r=await fetch('assets/'+name+'.bin?v=2');if(!r.ok)throw Error(r.status);bytes=new Uint8Array(await r.arrayBuffer());break;}
      catch(e){if(j===2)throw e;await new Promise(res=>setTimeout(res,300*(j+1)))}
    }
  }
@@ -177,9 +177,10 @@ function drawWorld(){
   for(let j=0;j<n;j++)palette[j]=mix(sequence[p+j],sequence[q+j],u);
   tex.needsUpdate=true
  }
- for(let j=1;j<=7;j++)groups[j].material.uniforms.lit.value=j===hover?.8:0;
- let front=view.d>14&&mode==='all';
- groups[10].visible=front;groups[11].visible=front;
+ for(let j=1;j<=9;j++){
+  let active=(mode==='shop'&&chosen+1===j)||(j===8&&mode==='lion')||(j===9&&mode==='stage');
+  groups[j].material.uniforms.lit.value=j===hover?.8:active?.6+.27*Math.sin(clock*4):0
+ }
  if(shadowN++%3===0){
    scene.overrideMaterial=shade;halos.visible=false;renderer.setRenderTarget(shadow);renderer.render(scene,shcam);
    renderer.setRenderTarget(null);scene.overrideMaterial=null;halos.visible=true;

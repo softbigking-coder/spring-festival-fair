@@ -1,5 +1,5 @@
 'use strict';
-const gameNames={1:'叠叠消',3:'剪窗花',5:'脸谱消消乐'};
+const gameNames={0:'合成糖人',1:'叠叠消',3:'剪窗花',5:'脸谱消消乐'};
 const stash={};
 const pickN=n=>Math.floor(Math.random()*n);
 function shuffled(arr){let b=[...arr];for(let i=b.length-1;i>0;i--){let k=pickN(i+1);[b[i],b[k]]=[b[k],b[i]]}return b}
@@ -8,7 +8,7 @@ function mark(i){
  refresh()
 }
 function playStall(i){
- const title={1:'年货叠叠消',3:'巧手剪窗花',5:'脸谱消消乐'}[i];
+ const title={0:'合成大糖人',1:'年货叠叠消',3:'巧手剪窗花',5:'脸谱消消乐'}[i];
  modal('<article id="game"><small class="kicker">◆　'+shops[i][0]+'　◆</small><h2 id="gameName">'+title+'</h2><div id="gameArea"></div></article>',true);
  const area=$('#gameArea');
  function replay(){delete stash[i];playStall(i)}
@@ -20,81 +20,129 @@ function playStall(i){
    $('.again').onclick=replay;$('.leave').onclick=()=>{if(won&&stamps.size===7)book();else sheet.close()};
    delete stash[i];$('.leave').focus({preventScroll:true})
  }
+ if(i===0)sugarGame(area,i,replay,finish);
  if(i===3)cutPaper(area,i,replay);
  if(i===5)matchMasks(area,i,replay,finish);
  if(i===1)stackGoods(area,i,replay,finish)
 }
 function cutPaper(area,id,replay){
- let st=stash[id]??={cuts:[],tool:0,open:false};
- area.innerHTML='<p id="cutInfo"></p><div class="cutboard"><canvas id="paperArt" width="1024" height="1024" aria-label="在红纸上点按或拖动剪出对称图案" tabindex="0"></canvas></div><div id="cutTools" class="buttons">'+['柳叶','菱花','圆孔'].map((x,i)=>'<button data-tool="'+i+'"><b></b>'+x+'</button>').join('')+'</div><div id="cutBtns" class="buttons"><button id="undoCut">撤销</button><button id="newCut">重剪</button><button class="red" id="unfold">展开窗花</button></div>';
- let el=$('#paperArt'),g=el.getContext('2d'),start=null,drag=null;
- const pi=Math.PI;
- function pattern(c){
-   const [x,y,u,v,t]=c,dx=u-x,dy=v-y,dist=Math.hypot(dx,dy);
-   for(let i=0;i<6;i++)for(let sign of [-1,1]){
-     g.save();g.rotate(pi*i/3);g.scale(1,sign);
-     g.translate((x+u)/2,(y+v)/2);g.rotate(dist>15?Math.atan2(dy,dx):Math.atan2(y,x)+.21);
-     const l=dist<15?(t===0?58:36):dist*.5+12;
-     g.beginPath();
-     if(t===0){g.moveTo(-l,0);g.quadraticCurveTo(0,42,l,0);g.quadraticCurveTo(0,-42,-l,0)}
-     if(t===1){g.moveTo(-l,0);g.lineTo(0,-26);g.lineTo(l,0);g.lineTo(0,26)}
-     if(t===2)g.ellipse(0,0,dist<15?26:l,dist<15?26:18,0,0,pi*2);
-     g.closePath();g.fill();g.restore()
-   }
+ const st=stash[id]??={cuts:[],tool:0,open:false};
+ area.innerHTML='<p id="cutInfo"></p><div class="cutboard"><canvas id="paperArt" width="1024" height="1024" aria-label="在折好的红纸上点按或划剪，按回车也可剪一刀" tabindex="0"></canvas></div><div id="cutTools" class="buttons">'+['柳叶','菱花','圆孔'].map((x,i)=>'<button data-tool="'+i+'"><b></b>'+x+'</button>').join('')+'</div><div id="cutBtns" class="buttons"><button id="undoCut">撤销</button><button id="newCut">重剪</button><button class="red" id="unfold">展开窗花</button><button id="cutExit">继续逛</button></div>';
+ const el=$('#paperArt'),g=el.getContext('2d'),leaf=document.createElement('canvas');
+ leaf.width=512;leaf.height=420;
+ const c=leaf.getContext('2d',{willReadFrequently:true}),pi=Math.PI,A=pi/8,S=1.73,Y=930;
+ let start=null,pointer=-1,moving=false;
+ function sector(temp){
+  c.resetTransform();c.clearRect(0,0,512,420);c.translate(0,210);
+  const red=c.createLinearGradient(0,0,470,100);
+  red.addColorStop(0,'#a20c1b');red.addColorStop(.51,'#ef3a26');red.addColorStop(1,'#be0d1b');
+  c.fillStyle=red;c.beginPath();c.moveTo(0,0);
+  for(let j=0;j<=120;j++){
+    let a=A*(j/60-1),r=465+18*Math.cos(16*a)-7*Math.cos(32*a);
+    c.lineTo(r*Math.cos(a),r*Math.sin(a))
+  }
+  c.closePath();c.fill();
+  if(!sector.outline){
+   sector.outline=document.createElement('canvas');sector.outline.width=512;sector.outline.height=420;
+   sector.outline.getContext('2d').drawImage(leaf,0,0)
+  }
+  c.save();
+  c.globalCompositeOperation='destination-out';c.fillStyle='#fff';
+  function hole(x,y,u,v,t){
+    let dx=u-x,dy=v-y,l=Math.hypot(dx,dy),w=l<12?[42,26,17][t]:l/2+8;
+    c.save();c.translate((x+u)/2,(y+v)/2);c.rotate(l>12?Math.atan2(dy,dx):Math.atan2(y,x)+.26);
+    c.beginPath();
+    if(!t){c.moveTo(-w,0);c.quadraticCurveTo(0,26,w,0);c.quadraticCurveTo(0,-26,-w,0)}
+    else if(t===1){c.moveTo(-w,0);c.lineTo(0,-18);c.lineTo(w,0);c.lineTo(0,18)}
+    else c.ellipse(0,0,w,l<12?17:12,0,0,2*pi);
+    c.closePath();c.fill();c.restore()
+  }
+  c.beginPath();c.ellipse(54,0,32,7,0,0,pi*2);c.fill();
+  for(let a of [-.204,.204]){
+    c.beginPath();c.ellipse(407*Math.cos(a),407*Math.sin(a),9,22,a,0,2*pi);c.fill()
+  }
+  for(let a of [-A,0,A]){
+    c.beginPath();c.arc(440*Math.cos(a),440*Math.sin(a),8,0,2*pi);c.fill()
+  }
+  for(const cut of st.cuts)hole(...cut);
+  if(temp)hole(...temp);
+  c.restore()
  }
- function paint(temp){
-   g.resetTransform();g.clearRect(0,0,1024,1024);g.translate(512,512);
-   let red=g.createRadialGradient(-110,-160,0,0,0,500);red.addColorStop(0,'#f74024');red.addColorStop(1,'#b91019');
-   g.fillStyle=red;g.beginPath();
-   for(let i=0;i<360;i++){
-     let a=pi*i/180,r=464+22*Math.cos(12*a)-9*Math.cos(24*a);g.lineTo(r*Math.cos(a),r*Math.sin(a))
-   }
-   g.closePath();g.fill();
-   g.save();g.clip();
-   if(!st.open){
-    for(let i=0;i<12;i++){
-     g.rotate(pi/6);g.beginPath();g.moveTo(0,0);g.arc(0,0,510,0,pi/6);g.closePath();
-     g.fillStyle=i%2?'#ffd18924':'#67051822';g.fill();g.strokeStyle='#ffd0918a';g.lineWidth=2;g.stroke()
-    }
-   }
-   g.restore();g.save();g.globalCompositeOperation='destination-out';g.fillStyle='black';
-   for(let j=0;j<12;j++){
-     g.rotate(pi/6);g.beginPath();g.ellipse(428,0,18,41,0,0,pi*2);g.fill();
-     g.beginPath();g.ellipse(390,66,10,10,0,0,pi*2);g.fill();
-     g.beginPath();g.ellipse(68,0,39,10,0,0,pi*2);g.fill()
-   }
-   st.cuts.forEach(pattern);if(temp)pattern(temp);g.restore()
+ function foldView(){
+  g.resetTransform();g.clearRect(0,0,1024,1024);g.translate(512,Y);g.rotate(-pi/2);g.scale(S,S);
+  for(let j=4;j>0;j--){
+   g.save();g.rotate(-j*.022);g.translate(j*2,0);g.shadowColor='#58041388';g.shadowBlur=9;g.shadowOffsetX=3;g.shadowOffsetY=4;
+   g.drawImage(leaf,0,-210);g.restore()
+  }
+  // All folded layers share the top cut, including the paper behind it.
+  g.save();g.globalCompositeOperation='destination-out';g.drawImage(sector.outline,0,-210);g.restore();
+  g.drawImage(leaf,0,-210);
+  g.save();g.globalCompositeOperation='source-atop';
+  const shine=g.createLinearGradient(205,-100,205,100);
+  shine.addColorStop(0,'#ff950a00');shine.addColorStop(.49,'#ffcd8f40');shine.addColorStop(.5,'#70031620');shine.addColorStop(1,'#720e1510');
+  g.fillStyle=shine;g.fillRect(0,-200,490,400);g.restore();
+ }
+ function openView(t){
+  g.resetTransform();g.clearRect(0,0,1024,1024);
+  let shift=Math.min(1,t/.25);shift=shift*shift*(3-2*shift);
+  g.translate(512,Y+(512-Y)*shift);g.rotate(-pi/2);let scale=S-(S-1)*shift;g.scale(scale,scale);
+  function layers(n){
+    if(!n){g.drawImage(leaf,-.45,-210,513,420);return}
+    layers(n-1);
+    const u=Math.max(0,Math.min(1,(t-.25*n)*4));
+    if(!u)return;
+    let hinge=A*(2**n-1),x=Math.cos(pi*u);
+    if(Math.abs(x)<.00001)return;
+    g.save();g.rotate(hinge);g.scale(1,x);g.rotate(-hinge);
+    g.globalAlpha=.72+.28*Math.abs(x);layers(n-1);g.restore()
+  }
+  layers(3)
  }
  function point(e){
-   let r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1024-512,y=(e.clientY-r.top)/r.height*1024-512;
-   let l=Math.hypot(x,y),t=Math.min(1,470/Math.max(1,l));return [x*t,y*t]
+   const r=el.getBoundingClientRect(),x=(Y-(e.clientY-r.top)/r.height*1024)/S,y=((e.clientX-r.left)/r.width*1024-512)/S;
+   return [x,y]
  }
+ function valid([x,y]){return x>=-2&&Math.abs(y)<Math.tan(A)*x+10&&Math.hypot(x,y)<489}
  function sync(){
-   $('#cutInfo').textContent=st.open?'「喜」字福印已收下，窗花可以保存了。':'点按或划过红纸，剪出对称花纹。已剪 '+st.cuts.length+' 刀，满 3 刀可展开。';
-   $('#cutTools').hidden=st.open;$('#undoCut').hidden=st.open;$('#undoCut').disabled=!st.cuts.length;
+   $('#cutInfo').textContent=st.open?'「喜」字福印已收下，可以保存你的窗花了。':'在折好的红纸上点按或划剪。已剪 '+st.cuts.length+' 刀'+(st.cuts.length<3?'，满 3 刀可展开。':'，可以展开了。');
+   $('#cutTools').hidden=$('#undoCut').hidden=st.open;$('#cutExit').hidden=!st.open;$('#undoCut').disabled=!st.cuts.length;
+   $('#cutExit').textContent=stamps.size===7?'看七福':'继续逛';
    $('#unfold').disabled=st.cuts.length<3;$('#unfold').textContent=st.open?'保存窗花':'展开窗花';
-   $$('[data-tool]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.tool===st.tool)});
-   paint()
+   allEls('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tool===st.tool));
+   sector();if(st.open)openView(1);else foldView()
  }
- function add(c){
-   let before=g.getImageData(0,0,1024,1024).data;
-   paint(c);let after=g.getImageData(0,0,1024,1024).data,diff=0;
-   for(let j=3;j<after.length;j+=4)if(before[j]>100&&after[j]<100)diff++;
-   if(diff>80){st.cuts.push(c);sync()}else{$('#cutInfo').textContent='这里已经剪空了，换个红色的地方试试。';paint()}
+ function add(cut){
+  sector();let a=c.getImageData(0,0,512,420).data;
+  sector(cut);let b=c.getImageData(0,0,512,420).data,count=0;
+  for(let j=3;j<b.length;j+=4)if(a[j]>100&&b[j]<100)count++;
+  if(count>=32){st.cuts.push(cut);sync()}
+  else{sector();foldView();$('#cutInfo').textContent='这里剪空了，换块红色的地方试试。'}
  }
- el.onpointerdown=e=>{if(st.open||start)return;el.setPointerCapture(e.pointerId);start=point(e);drag=e.pointerId};
- el.onpointermove=e=>{if(start&&e.pointerId===drag)paint([...start,...point(e),st.tool])};
- el.onpointerup=e=>{if(start&&e.pointerId===drag){let c=[...start,...point(e),st.tool];start=null;paint();add(c)}};
- el.onpointercancel=()=>{start=null;paint()};
- el.onkeydown=e=>{if(!st.open&&['Enter',' '].includes(e.key)){e.preventDefault();let a=Math.random()*6.28,d=110+Math.random()*260,x=d*Math.cos(a),y=d*Math.sin(a);add([x,y,x,y,st.tool])}};
- $$('[data-tool]').forEach(b=>b.onclick=()=>{st.tool=+b.dataset.tool;sync()});
+ el.onpointerdown=e=>{
+   if(st.open||start||moving)return;
+   let p=point(e);if(!valid(p)){$('#cutInfo').textContent='请在折好的红纸上落剪。';return}
+   el.setPointerCapture(e.pointerId);pointer=e.pointerId;start=p
+ };
+ el.onpointermove=e=>{if(start&&pointer===e.pointerId){sector([...start,...point(e),st.tool]);foldView()}};
+ el.onpointerup=e=>{if(start&&pointer===e.pointerId){add([...start,...point(e),st.tool]);start=null}};
+ el.onpointercancel=()=>{if(start){start=null;sync()}};
+ el.onkeydown=e=>{if(!moving&&!st.open&&['Enter',' '].includes(e.key)){e.preventDefault();let x=115+Math.random()*255,y=x*(Math.random()-.5)*.67;add([x,y,x,y,st.tool])}};
+ allEls('[data-tool]').forEach(b=>b.onclick=()=>{st.tool=+b.dataset.tool;sync()});
  $('#newCut').onclick=replay;$('#undoCut').onclick=()=>{st.cuts.pop();sync()};
+ $('#cutExit').onclick=()=>stamps.size===7?book():sheet.close();
  $('#unfold').onclick=()=>{
+   if(moving)return;
    if(st.open){let link=document.createElement('a');link.download='喜迎新春-我的窗花.png';link.href=el.toDataURL('image/png');link.click();return}
-   st.open=true;mark(id);sync();
-   el.animate([{transform:'scale(.56) rotate(-45deg)'},{transform:'scale(1.04) rotate(3deg)'},{transform:'none'}],{duration:570,easing:'ease-out'});
-   let exit=document.createElement('button');exit.textContent=stamps.size===7?'看七福':'继续逛';exit.onclick=()=>stamps.size===7?book():sheet.close();$('#cutBtns').append(exit);
-   delete stash[id]
+   moving=true;st.open=true;mark(id);sector();
+   $('#cutInfo').textContent='展开窗花…';$('#cutTools').hidden=true;$('#undoCut').hidden=true;$('#unfold').disabled=true;
+   let then=performance.now();
+   function turn(now){
+     if(!area.isConnected)return;
+     let t=Math.min(1,Math.max(0,(now-then)/1440));
+     openView(t);
+     if(t<1)requestAnimationFrame(turn);else{moving=false;sync()}
+   }
+   requestAnimationFrame(turn)
  };
  sync()
 }
@@ -205,7 +253,7 @@ function matchMasks(area,id,replay,finish){
  paint();
  if(st.hits>=goal||!st.turns)finish(st.hits>=goal,'本局消除了 '+st.hits+' 个脸谱。')
 }
-const goodNames=['灯笼','金元宝','福橘','铜钱','锦鲤','梅花','如意结','团扇'];
+const goodNames=['灯笼','金元宝','福橘','铜钱','锦鲤','梅花','如意结','团扇','福卷','锦囊','糖果','腰鼓'];
 const goods=[
 '<path fill="#af1a14" d="M23 4h18v51H23z"/><path stroke="#cb5218" stroke-width="3" d="M26 50v10m6-10v12m6-12v10"/><rect x="8" y="10" width="48" height="38" rx="18" fill="#ef351a"/><ellipse cx="32" cy="29" rx="13" ry="19" stroke="#ffb336" stroke-width="3" fill="#fe6623"/><path stroke="#ffdb57" stroke-width="3" d="M32 11v35"/>',
 '<path fill="#e59714" stroke="#a64b1b" stroke-width="2" d="M4 19Q14 38 60 19L47 50Q32 58 17 50Z"/><ellipse fill="#ffdc51" cx="32" cy="25" rx="29" ry="11"/><path fill="#f5a411" d="M9 25q23-13 46 0-23 15-46 0"/><circle fill="#ffcb35" cx="32" cy="21" r="14"/><ellipse cx="28" cy="16" rx="6" ry="4" fill="#fff8a2"/>',
@@ -214,32 +262,46 @@ const goods=[
 '<path d="M10 24L4 13Q22 14 23 26Q34 13 57 32Q37 55 21 39Q16 49 3 50L10 36Z" fill="#df3a25"/><path d="M20 27Q33 9 53 28L60 32Q38 46 20 37Z" fill="#fd7043"/><path stroke="#ffe0a2" stroke-width="6" d="M29 20q10 11 0 20M40 21q9 10 0 18"/><circle fill="#392231" cx="51" cy="30" r="3"/>',
 '<g fill="#ea5681">'+[0,72,144,216,288].map(a=>'<ellipse cx="32" cy="16" rx="12" ry="13" transform="rotate('+a+' 32 32)"/>').join('')+'</g><circle cx="32" cy="32" r="11" fill="#ffce52"/><circle cx="32" cy="32" r="6" fill="#af1d43"/>',
 '<path d="M22 45v14m20-14v14" stroke="#b62629" stroke-width="7"/><path stroke="#bd2a24" stroke-width="6" fill="none" d="M32 5L54 27 32 49 10 27Z M21 16l22 22m-22 0 22-22"/><circle cx="32" cy="27" r="8" fill="#e78816" stroke="#ffe78d" stroke-width="3"/>',
-'<path stroke="#8f4121" stroke-width="6" d="M32 26v36"/><circle cx="32" cy="25" r="21" fill="#258888" stroke="#154b50" stroke-width="3"/><path fill="#fff6dc" d="M11 24L24 13l11 13 5-5 12 11Q31 47 11 24"/><circle cx="40" cy="15" r="5" fill="#fbbc34"/>'
+'<path stroke="#8f4121" stroke-width="6" d="M32 26v36"/><circle cx="32" cy="25" r="21" fill="#258888" stroke="#154b50" stroke-width="3"/><path fill="#fff6dc" d="M11 24L24 13l11 13 5-5 12 11Q31 47 11 24"/><circle cx="40" cy="15" r="5" fill="#fbbc34"/>',
+'<rect x="12" y="10" width="39" height="43" rx="4" fill="#e33423"/><path d="M8 10h48M8 53h48" stroke="#7e391f" stroke-width="7" stroke-linecap="round"/><path d="M32 15l15 17-15 16-15-16Z" fill="#ffdc70"/><text x="32" y="39" font-size="17" font-weight="bold" text-anchor="middle" fill="#9c1d0a">福</text>',
+'<path fill="#6551b5" d="M24 22 17 6l30 1-8 15C68 51 47 57 32 57S-2 49 24 22"/><path d="M21 20h23" stroke="#efad38" stroke-width="6"/><circle fill="#ffcd57" cx="32" cy="38" r="12"/><path fill="#814225" d="M27 33h10v10H27z"/>',
+'<path fill="#51a5d8" d="M4 11 27 28 8 39ZM57 52 36 36 52 24Z"/><g transform="rotate(-31 32 32)"><rect x="17" y="15" width="30" height="34" rx="11" fill="#1672b1"/><path d="M21 23h22m-22 9h22m-22 9h22" stroke="white" stroke-width="5"/></g>',
+'<rect fill="#a71f2c" x="7" y="21" width="50" height="28" rx="8"/><ellipse cx="32" cy="45" rx="25" ry="10" fill="#f95434"/><path fill="#c43123" d="M7 24v18q25 17 50 0V24"/><ellipse cx="32" cy="24" rx="25" ry="13" stroke="#b56925" stroke-width="3" fill="#ffdfa3"/><path stroke="#653725" stroke-width="4" stroke-linecap="round" d="M10 6l24 18M53 6 29 28"/><path d="M17 39l3 6 4-5m15 0 4 5 4-6" fill="none" stroke="#ffd34d" stroke-width="3"/>'
 ].map(art);
 function blocks(a,b){return a.z>b.z&&Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1}
 function newGoods(){
  const pieces=[];
  function tile(x,y,z){pieces.push({x,y,z,id:pieces.length})}
- for(let y=0;y<5;y++)for(let x=0;x<6;x++)if(!((x===0||x===5)&&(y===0||y===4)))tile(x,y,0);
- for(let y of [.5,2.5])for(let x of [.5,1.5,2.5,3.5,4.5])tile(x,y,1);
- for(let x of [1,2.5,4])tile(x,1,2);
- for(let x of [1,2.5,4])tile(x,3,2);
- // Assign sets along a legal removal order, interleaving two or three sets at a time.
- let rest=[...pieces],sets=[...shuffled([0,1,2,3,4,5,6,7]),...shuffled([0,1,2,3,4,5,6,7]).slice(0,6)];
- for(let size of [2,3,2,3,2,2]){
-   let deal=shuffled(sets.splice(0,size).flatMap(k=>[k,k,k]));
-   for(let k of deal){
-    const free=rest.filter(b=>!rest.some(a=>blocks(a,b)));
-    let t=free[pickN(free.length)];t.k=k;t.order=pieces.length-rest.length;rest=rest.filter(a=>a!==t)
+ for(let y=0;y<5;y++)for(let x=0;x<6;x++)tile(x,y,0);
+ for(let y=0;y<4;y++)for(let x=0;x<5;x++)if(x!==2||y===0||y===3)tile(x+.5,y+.5,1);
+ for(let y=1;y<=3;y++)for(let x=1;x<=4;x++)tile(x,y,2);
+ for(let x of [.5,1.5,3.5,4.5])for(let y of [1.5,2.5])tile(x,y,3);
+ for(let x of [1,2,3,4])tile(x,2,4);
+ // Generate a legal path first, then assign the goods without exceeding six occupied slots.
+ let rest=[...pieces],types=Array.from({length:goods.length},(_,k)=>k);
+ for(let pass=0;pass<2;pass++){
+   let deck=shuffled(types);
+   for(let batch=0;batch<3;batch++){
+     let [a,b,c,d]=deck.splice(0,4);
+     const order=pickN(2)?[a,b,c,d,b,a,b,c,a,d,d,c]:[a,b,c,b,d,c,c,d,a,a,b,d];
+     for(let k of order){
+       let open=rest.filter(p=>!rest.some(upper=>blocks(upper,p)));
+       let p=open[pickN(open.length)];p.k=k;p.order=pieces.length-rest.length;
+       rest=rest.filter(q=>q!==p)
+     }
    }
  }
- return {pieces,order:[]}
+ return {pieces,order:[],undo:2}
 }
 function stackGoods(area,id,replay,finish){
  const st=stash[id]??=newGoods();
  let ended=false;
- area.innerHTML='<p>点选没被压住的年货，凑齐 3 件相同的就能装箱。别让 7 个格子装满！</p><div id="tileBoard"></div><div id="rack"></div><div class="score"><span id="packed"></span><span id="capacity"></span></div><div class="buttons"><button id="startOver">重开</button><button id="undoTile">撤回</button><button id="tileHint" class="red">提示</button></div>';
- let board=$('#tileBoard'),rack=$('#rack');
+ area.innerHTML='<p>五层年货，凑齐 3 件相同的装箱。只能拿没被压住的，7 格装满就输了。</p><div id="tileBoard"></div><div id="rack"></div><div class="score"><span id="packed"></span><span id="capacity"></span></div><div class="buttons"><button id="startOver">重开</button><button id="undoTile" class="red"></button></div>';
+ const board=$('#tileBoard'),rack=$('#rack');
+ function undo(){
+    if(!st.undo||!st.order.length)return;
+    ended=false;stash[id]=st;area.querySelector('.finish')?.remove();st.order.pop();st.undo--;draw()
+ }
  function draw(){
   let left=st.pieces.filter(p=>!st.order.includes(p.id)),tray=[];
   for(let n of st.order){
@@ -249,27 +311,24 @@ function stackGoods(area,id,replay,finish){
   const available=left.filter(p=>!left.some(other=>blocks(other,p)));
   board.innerHTML=left.map(p=>{
    let enabled=available.includes(p);
-   return '<button '+(enabled?'':'disabled ')+'style="left:'+((.7+p.x)*100/6.4)+'%;top:'+((.8+p.y-.08*p.z)*100/5.6)+'%;z-index:'+(p.z+1)+'" data-good="'+p.id+'" aria-label="'+goodNames[p.k]+'">'+goods[p.k]+'</button>'
+   return '<button '+(enabled?'':'disabled ')+'style="left:'+((.7+p.x)*100/6.4)+'%;top:'+((.88+p.y-.075*p.z)*100/5.6)+'%;z-index:'+(p.z+1)+'" data-good="'+p.id+'" aria-label="'+goodNames[p.k]+'">'+goods[p.k]+'</button>'
   }).join('');
   tray.sort((a,b)=>a-b);
   rack.innerHTML=Array.from({length:7},(_,i)=>'<span>'+ (goods[tray[i]]||'')+'</span>').join('');
-  $('#packed').textContent='装箱 '+(st.order.length-tray.length)/3+' / 14';
+  $('#packed').textContent='装箱 '+(st.order.length-tray.length)/3+' / '+st.pieces.length/3;
   $('#capacity').textContent='空位 '+(7-tray.length)+' / 7';
-  $('#undoTile').disabled=!st.order.length;
-  if(!left.length){ended=true;return finish(true,'十四箱年货都备齐了，祝你新岁平安！')}
+  $('#undoTile').disabled=!st.order.length||!st.undo;
+  $('#undoTile').textContent='撤回（剩 '+st.undo+' 次）';
+  if(!left.length){ended=true;return finish(true,'二十四箱年货都备齐了，祝你新岁平安！')}
   if(tray.length>=7){
-    ended=true;finish(false,'格子装满了，撤回最后一件再想想。');
-    let back=document.createElement('button');back.textContent='撤回一步';back.className='takeBack';
-    area.querySelector('.finish').append(back);
-    back.onclick=()=>{ended=false;stash[id]=st;area.querySelector('.finish').remove();st.order.pop();draw()};return
-  }
-  $('#tileHint').onclick=()=>{
-    let rank=p=>tray.filter(k=>k===p.k).length*500+available.filter(b=>b.k===p.k).length*50-p.order;
-    let b=available.sort((a,b)=>rank(b)-rank(a))[0];
-    $$('[data-good]').forEach(el=>el.classList.toggle('spot',+el.dataset.good===b.id))
+    ended=true;finish(false,st.undo?'格子满了，还可撤回 '+st.undo+' 次。':'格子满了，试试先清掉挡住两层的牌。');
+    if(st.undo){
+     let back=document.createElement('button');back.textContent='撤回一步';back.className='takeBack';
+     area.querySelector('.finish').append(back);back.onclick=undo
+    }
   }
  }
  board.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||ended)return;st.order.push(+b.dataset.good);draw()};
- $('#startOver').onclick=replay;$('#undoTile').onclick=()=>{if(!ended){st.order.pop();draw()}};
+ $('#startOver').onclick=replay;$('#undoTile').onclick=undo;
  draw()
 }

@@ -7,12 +7,12 @@
 <title>新春庙会 · 长安灯市</title>
 <meta name="description" content="走进雪夜长安，赏一场舞狮，点亮七个年俗小摊，收下一张属于你的新春福笺。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23be3222'/%3E%3Ctext x='6' y='36' fill='%23ffe29d' font-size='36'%3E福%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="fair.css">
-<link rel="stylesheet" href="games.css">
+<link rel="stylesheet" href="fair.css?v=2">
+<link rel="stylesheet" href="games.css?v=2">
 </head>
 <body>
 <canvas id="sky"></canvas>
-<canvas id="world" aria-label="可旋转缩放的新春庙会三维场景" tabindex="0"></canvas>
+<canvas id="world" aria-label="可左右转动的新春庙会三维场景" tabindex="0"></canvas>
 <canvas id="fx"></canvas>
 <div id="edge"></div>
 <header>
@@ -24,7 +24,6 @@
 </div>
 </header>
 <div id="notice" role="status"></div>
-<div id="zoom"><button id="plus" aria-label="放大" data-icon="plus"></button><button id="minus" aria-label="缩小" data-icon="minus"></button></div>
 <div id="tray">
 <div id="stall" hidden>
 <button id="back" data-icon="left" aria-label="上一摊"></button>
@@ -43,8 +42,9 @@
 <dialog id="sheet"><button id="close" aria-label="关闭" data-icon="close"></button><div id="paper"></div></dialog>
 <div id="load"><div class="lamp"></div><span>庙会点灯中</span></div>
 <script src="assets/three160.min.js"></script>
-<script src="world.js"></script>
-<script src="games.js"></script>
-<script src="fair.js"></script>
+<script src="world.js?v=2"></script>
+<script src="sugar.js?v=2"></script>
+<script src="games.js?v=2"></script>
+<script src="fair.js?v=2"></script>
 </body>
 </html>
