@@ -7,18 +7,35 @@ const fairSound=(()=>{
  const bytes=window.offlineFair?.bounce
    ?Promise.resolve(Uint8Array.from(atob(window.offlineFair.bounce),c=>c.charCodeAt(0)).buffer)
    :fetch('assets/bounce.wav?v=3').then(r=>{if(r.ok)return r.arrayBuffer()}).catch(()=>null);
- function unlock(){
-   if(muted||document.hidden)return;
-   if(!ctx){
-     const Context=window.AudioContext||window.webkitAudioContext;
-     if(!Context)return;
+ const music=document.getElementById('fairMusic'),musicLevel=.56;
+ let musicGain,activated=false;
+ music.volume=musicLevel;
+ function unlock(event){
+   if(muted||document.hidden||event?.target?.closest?.('.soundToggle'))return;
+   if(event)activated=true;
+   if(!activated)return;
+   const Context=window.AudioContext||window.webkitAudioContext;
+   if(!ctx&&Context){
      try{
        ctx=new Context({latencyHint:'interactive'});
        gain=ctx.createGain();gain.gain.value=.73;gain.connect(ctx.destination);
-       decoded=bytes.then(data=>data&&ctx.decodeAudioData(data)).catch(()=>null)
-     }catch{return}
+       decoded=bytes.then(data=>data&&ctx.decodeAudioData(data)).catch(()=>null);
+       // Route the single persistent player through Web Audio for smooth dips on merges.
+       musicGain=ctx.createGain();musicGain.gain.value=musicLevel;
+       musicGain.connect(ctx.destination);
+       ctx.createMediaElementSource(music).connect(musicGain);
+       music.volume=1
+     }catch{musicGain=null}
    }
-   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+   if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+   if(music.paused&&!music.error)music.play().catch(()=>{})
+ }
+ function softenMusic(at){
+   if(!musicGain||music.paused)return;
+   const g=musicGain.gain;
+   g.cancelScheduledValues(ctx.currentTime);
+   g.setTargetAtTime(.34,ctx.currentTime,.022);
+   g.setTargetAtTime(musicLevel,at+.22,.14)
  }
  function merge(level,combo){
    if(muted||document.hidden||!ctx||!decoded)return;
@@ -27,7 +44,7 @@ const fairSound=(()=>{
      if(!buffer||muted||document.hidden||performance.now()-created>350)return;
      const sound=ctx.createBufferSource(),volume=ctx.createGain();
      const at=Math.max(ctx.currentTime,Math.min(nextHit,ctx.currentTime+.15));
-     nextHit=at+.055;
+     nextHit=at+.055;softenMusic(at);
      sound.buffer=buffer;
      sound.playbackRate.value=2**((2.5-level*.75+Math.min(5,combo-1)*1.25)/12);
      volume.gain.value=at>ctx.currentTime+.01 ? .52 : .82;
@@ -37,6 +54,7 @@ const fairSound=(()=>{
  function refreshSound(){
    const off=muted||document.hidden;
    if(gain)gain.gain.setTargetAtTime(off?0:.73,ctx.currentTime,.009);
+   if(off)music.pause();else unlock();
    buttons.forEach(b=>{
      b.title=muted?'开启声音':'静音';
      b.setAttribute('aria-pressed',String(!muted));
@@ -46,11 +64,13 @@ const fairSound=(()=>{
  function setMuted(value){
    muted=value;
    try{localStorage.setItem(key,muted?'1':'0')}catch{}
-   unlock();refreshSound()
+   activated=true;refreshSound()
  }
  buttons.forEach(b=>b.onclick=()=>setMuted(!muted));
  for(const name of ['pointerdown','pointerup','keydown','click'])document.addEventListener(name,unlock,{capture:true,passive:true});
  document.addEventListener('visibilitychange',refreshSound);
+ window.addEventListener('pagehide',()=>music.pause());
+ window.addEventListener('pageshow',refreshSound);
  refreshSound();
  return {merge}
 })();
