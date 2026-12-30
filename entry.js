@@ -184,7 +184,7 @@ async function start3D(){
    restoreByReload=true;
    renderer=new T.WebGLRenderer({...options,canvas,context:gl});
    renderer.debug.onShaderError=()=>{throw Error('Shader not supported')};
-   scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.1,90);camera.up.set(0,0,1);
+   scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,4,75);camera.up.set(0,0,1);
    resize();await build(buf);
    progress3D(96,'舞狮登场');
    motion(data.buf,data.packed);

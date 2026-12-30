@@ -1,5 +1,5 @@
 'use strict';
-const gameNames={0:'合成糖人',1:'叠叠消',3:'剪窗花',5:'脸谱消消乐'};
+const gameNames={0:'合成糖人',1:'叠叠消',2:'答年题',3:'剪窗花',5:'脸谱消消乐'};
 const stash={};
 const pickN=n=>Math.floor(Math.random()*n);
 function shuffled(arr){let b=[...arr];for(let i=b.length-1;i>0;i--){let k=pickN(i+1);[b[i],b[k]]=[b[k],b[i]]}return b}
@@ -8,7 +8,7 @@ function mark(i){
  refresh()
 }
 function playStall(i){
- const title={0:'合成大糖人',1:'年货叠叠消',3:'巧手剪窗花',5:'脸谱消消乐'}[i];
+ const title={0:'合成大糖人',1:'年货叠叠消',2:'年画问答',3:'巧手剪窗花',5:'脸谱消消乐'}[i];
  modal('<article id="game"><small class="kicker">◆　'+shops[i][0]+'　◆</small><h2 id="gameName">'+title+'</h2><div id="gameArea"></div></article>',true);
  const area=$('#gameArea');
  function replay(){delete stash[i];playStall(i)}
@@ -21,6 +21,7 @@ function playStall(i){
    delete stash[i];$('.leave').focus({preventScroll:true})
  }
  if(i===0)sugarGame(area,i,replay,finish);
+ if(i===2)yearQuiz(area,i,replay);
  if(i===3)cutPaper(area,i,replay);
  if(i===5)matchMasks(area,i,replay,finish);
  if(i===1)stackGoods(area,i,replay,finish)
@@ -466,4 +467,32 @@ function stackGoods(area,id,replay,finish){
  };
  area.querySelector('#startOver').onclick=replay;undoButton.onclick=undo;
  reveal(true);syncRack();checkEnd()
+}
+const riddles=[
+ ['概率论','两件事各自都有可能发生，但绝不可能同时发生。因此，它们在统计上相互独立。',false,'同时发生的概率是零。若相互独立，这个概率应等于两个正概率的乘积。'],
+ ['微观经济学','一张戏票既不能退，也不能转卖。开戏前决定是否入场时，已经付出的票钱属于沉没成本。',true,'无论进不进场，这笔钱都收不回来。此刻要权衡的是看戏的收益和接下来这段时间的其他用途。'],
+ ['形式逻辑','已知“凡是手刻的年画都有刀痕”为真。仅凭一幅画有刀痕，就能断定它是手刻的。',false,'刀痕是题设中的必要条件。题设没有排除其他工艺也会留下刀痕。'],
+ ['统计推断','在显著性水平为 5% 的检验中，得到 p 值 0.03，表示原假设为真的概率是 3%。',false,'p 值描述的是在原假设和模型条件成立时，出现当前或更极端结果的概率。'],
+ ['概率论','独立投掷一枚均匀硬币，直到正反两面都至少出现过一次。总投掷次数的期望是 3 次。',true,'首次投掷必定得到一面。之后每次有一半机会得到另一面，平均再等两次。'],
+ ['光学','单色光从空气斜射进静止的普通玻璃时，折射光的频率保持不变，波长变短。',true,'静止界面两侧的频率相同。光在普通玻璃中的相速度更低，由波长等于相速度除以频率可知波长变短。'],
+ ['线性代数','一个实方阵的行列式等于零，就能断定它至少有两个完全相同的行。',false,'行向量线性相关即可。例如两行分别是 (1, 2) 和 (2, 4)，行列式为零，两行却不相同。'],
+ ['数据分析','两家摊位上下午分别统计成交率，甲都高于乙。把全天的数据合在一起，甲的成交率仍有可能低于乙。',true,'这叫辛普森悖论。若甲的顾客大多集中在成交率低的时段，而乙相反，加权后的排名就可能反转。'],
+ ['古典文学','《诗经》的“风、雅、颂”是作品的分类，“赋、比、兴”则是传统诗学概括的表现手法。',true,'两组三项合称《诗经》六义。赋偏重铺陈，比借物作比，兴常由他物引出所咏之辞。'],
+ ['古代汉语','“沛公军霸上”和“吾师道也”中的“军”和“师”都保留了名词用法。',false,'两字都作动词用。“军”指驻军，“师”指学习。判断词性需要看它在句中的作用。']
+];
+let questionBag=[];
+function yearQuiz(area,id,replay){
+ if(!questionBag.length)questionBag=shuffled(riddles);
+ const [subject,claim,key,reason]=questionBag.pop();
+ area.innerHTML='<p>判断这句话是否正确，答对收下「丰」字福印。</p>'+
+ '<div class="printCard"><div class="printSeal">丰</div><b>'+subject+'</b><blockquote>'+claim+'</blockquote></div>'+
+ '<div class="buttons" id="judge"><button>✓　正确</button><button>✕　错误</button></div><div id="verdict" role="status"></div>';
+ allEls('#judge button').forEach((btn,k)=>btn.onclick=()=>{
+   const won=(k===0)===key;
+   if(won)mark(id);
+   $('#judge').hidden=true;
+   $('#verdict').innerHTML='<h3>'+(won?'答对了，收下「丰」字福印！':'答错了，这句话'+(key?'正确':'错误')+'。')+'</h3><p>'+reason+'</p><div class="buttons"><button class="again red">再答一题</button><button class="leave">'+(won&&stamps.size===7?'查看七福':'继续逛')+'</button></div>';
+   $('.again').onclick=replay;
+   $('.leave').onclick=()=>won&&stamps.size===7?book():sheet.close()
+ })
 }

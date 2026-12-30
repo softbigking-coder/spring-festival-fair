@@ -18,7 +18,7 @@
     <div id="step"><span id="stepName" role="status">点亮花灯</span><b id="percent">4%</b></div>
     <div class="loadActions">
       <button class="red" id="enterEarly" hidden>先逛庙会</button>
-      <a id="reload" href="?v=8&amp;lite=1" hidden>重新打开轻量版</a>
+      <a id="reload" href="?v=9&amp;lite=1" hidden>重新打开轻量版</a>
       <noscript>请在支持 JavaScript 的浏览器里打开</noscript>
     </div>
   </div>
@@ -48,6 +48,7 @@
 <canvas id="world" aria-label="可左右转动的新春庙会三维场景" tabindex="0"></canvas>
 <canvas id="fx"></canvas>
 <div id="edge"></div>
+<aside id="npcTalk" role="status" hidden><b></b><span></span></aside>
 <header>
 <div class="brand"><div class="eyebrow"><b></b>长 安 灯 市<b></b></div><h1>新春庙会<i>福</i></h1></div>
 <div class="tools">

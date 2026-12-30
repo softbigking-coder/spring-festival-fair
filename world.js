@@ -27,6 +27,8 @@ void main(){
  p=vec3(dot(a,P),dot(b,P),dot(c,P));
  n=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));
  }
+ p=(modelMatrix*vec4(p,1.)).xyz;
+ n=mat3(modelMatrix)*n;
  w=p;norm=n;soft=meta.y;pigment=tint;
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
@@ -56,7 +58,7 @@ void main(){
  float up=max(0.,N.z);
  float key=max(0.,dot(N,normalize(vec3(-.42,-.66,1.))));
  float moon=max(0.,dot(N,normalize(vec3(.53,.52,.82))));
- float rim=pow(1.-max(0.,dot(N,E)),3.);
+ float rim=pow(1.-clamp(dot(N,E),0.,1.),3.);
  vec2 q=vec2(abs(w.x),w.y);
  float warm=pool((q-vec2(4.7,-6.4))*.65)+pool((q-vec2(4.9,-1.2))*.64)+pool((q-vec2(4.8,3.))*.65)+pool((q-vec2(2.4,7.))*.57);
  warm*=1.1-smoothstep(2.,6.4,w.z);
@@ -66,7 +68,7 @@ void main(){
  vec3 col=c*light+vec3(.032,.012,.030)+vec3(.22,.16,.18)*rim*(.20+moon);
  col+=vec3(.15,.055,.012)*warm*warm*max(0.,N.z);
  if(k>3.5 && k<4.5){
- float grain=fract(sin(dot(floor(w.xy*75.),vec2(25.17,17.71)))*15.07);
+ float grain=.5+.25*sin(w.x*8.+w.y*4.)+.25*cos(w.y*11.);
  col=c*(vec3(.55,.58,.86)*(.66+.37*ao)+warm*vec3(.59,.27,.12)*(.55+.45*ao))+vec3(.03,.01,.04)+.016*grain;
  col+=vec3(.18,.09,.035)*exp(-2.2*abs(q.x-2.42))*(.6+.4*cos(7.*w.y))*warm;
  }
@@ -84,7 +86,7 @@ async function build(buf){
  const u=()=>dv.getUint8(ptr++),s=()=>dv.getUint16((ptr+=2)-2,true),i=()=>dv.getUint32((ptr+=4)-4,true),f=()=>dv.getFloat32((ptr+=4)-4,true);
  const count=i(),total=i(),lightCount=i();bones=i();
  let sliceTime=performance.now();
- const mesh=[],buckets=Array.from({length:12},()=>[]);
+ const mesh=[],buckets=Array.from({length:17},()=>[]);
  for(let m=0;m<count;m++){
   const n=i(),t=i(),sm=u(),xyz=new Float32Array(n*3),idx=new Uint16Array(t*3);
   for(let j=0;j<xyz.length;j++)xyz[j]=s()/65535;
@@ -98,6 +100,12 @@ async function build(buf){
  for(let j=0;j<total;j++){
   let g=mesh[s()],b=s(),id=u(),col=[u()/255,u()/255,u()/255,u()];
   let M=new T.Matrix4().set(f(),f(),f(),f(),f(),f(),f(),f(),f(),f(),f(),f(),0,0,0,1);
+  // Preserve the five rigid parts of the lantern seller from fair.bin.
+  if(id===7&&((j>=645&&j<=662)||(j>=4159&&j<=4167))){
+   id=j<=646?13:j<=648?15:j<=650?14:j===4159||j===4160?16:12
+  }
+  // Separate the red print from the upper face of each sheet.
+  if((id===3||id===4)&&((j>=247&&j<=283&&(j-247)%9===0)||(j>=365&&j<=401&&(j-365)%9===0)))M.elements[14]+=.004;
   buckets[id].push({g,b,col,M})
  }
  palette=new Float32Array(bones*12);
@@ -106,10 +114,10 @@ async function build(buf){
  const mapSize=lowMemory?1024:1536;
  shadow=new T.WebGLRenderTarget(mapSize,mapSize,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
  shadow.depthTexture=new T.DepthTexture(mapSize,mapSize,T.UnsignedIntType);
- shcam=new T.OrthographicCamera(-17,17,17,-17,.1,62);
+ shcam=new T.OrthographicCamera(-17,17,17,-17,3,62);
  shcam.up.set(0,0,1);shcam.position.set(-10,-16,24);shcam.lookAt(0,0,0);shcam.updateMatrixWorld();
  const uniforms={poses:{value:tex},boneN:{value:bones},depthImg:{value:shadow.depthTexture},sunVP:{value:new T.Matrix4().multiplyMatrices(shcam.projectionMatrix,shcam.matrixWorldInverse)},lit:{value:0}};
- shade=new T.ShaderMaterial({uniforms:{poses:uniforms.poses,boneN:uniforms.boneN},vertexShader:vertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:T.DoubleSide,colorWrite:false});
+ shade=new T.ShaderMaterial({uniforms:{poses:uniforms.poses,boneN:uniforms.boneN},vertexShader:vertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});
  for(let j=0;j<buckets.length;j++){
   let records=buckets[j],num=0,len=0;
   for(let {g} of records){num+=g.n;len+=g.idx.length}
@@ -189,9 +197,11 @@ function drawWorld(){
  }
  for(let j=1;j<=9;j++){
   let active=(mode==='shop'&&chosen+1===j)||(j===8&&mode==='lion')||(j===9&&mode==='stage');
-  groups[j].material.uniforms.lit.value=j===hover?.8:active?.6+.27*Math.sin(clock*4):0
+  groups[j].material.uniforms.lit.value=active?.55:j===hover?.42:0
  }
- if(shadowN++%(smallScreen?2:3)===0){
+ poseSeller();
+ if(shadowN++%(smallScreen?2:3)===0||(!seller.gone&&seller.run>=0)||seller.gone&&groups[12].userData.lastShadow!==true){
+   groups[12].userData.lastShadow=seller.gone;
    scene.overrideMaterial=shade;halos.visible=false;renderer.setRenderTarget(shadow);renderer.render(scene,shcam);
    renderer.setRenderTarget(null);scene.overrideMaterial=null;halos.visible=true;
  }

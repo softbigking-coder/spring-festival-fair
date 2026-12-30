@@ -72,10 +72,10 @@ function tell(msg){
 function refresh(){
  $('#total').textContent=stamps.size+' / 7';
  $('#stallName').textContent=shops[chosen][0];$('#blessing').textContent=shops[chosen][2];
- $('#collect').textContent=gameNames[chosen]||(stamps.has(chosen)?'已盖印':'盖福印');
+ $('#collect').textContent=chosen===6?lampLabel():gameNames[chosen]||(stamps.has(chosen)?'已盖印':'盖福印');
 }
 function visit(m,id=0){
- mode=m;chosen=(id+7)%7;
+ quietTalk();mode=m;chosen=(id+7)%7;
  if(m==='all'||m==='stage')target.a=0;
  if(m==='lion')target.a=9;
  if(m==='lion'||m==='stage'){
@@ -91,13 +91,13 @@ function loop(now){
  if(smallScreen&&now-prev<30){requestAnimationFrame(loop);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now;
  if(sheet.open||document.hidden){requestAnimationFrame(loop);return}
- if(playing)clock+=dt;
+ if(playing){clock+=dt;stepSeller(dt)}
  if(!playing&&Math.abs(view.a-target.a)<.01&&!sparks.length&&loop.lastHover===hover&&loop.lastMode===mode+chosen&&loop.lastSize===width+':'+height&&loop.lastAngle===target.a){requestAnimationFrame(loop);return}
  loop.lastAngle=target.a;loop.lastHover=hover;loop.lastMode=mode+chosen;loop.lastSize=width+':'+height;
- for(let k in view)view[k]=mix(view[k],target[k],1-Math.exp(-dt*6.3));
+ for(let k in view)view[k]=Math.abs(view[k]-target[k])<.001?target[k]:mix(view[k],target[k],1-Math.exp(-dt*6.3));
  if(in3D){try{aim();drawWorld()}catch(e){console.warn(e);lost3D()}}
  else placePreview();
- effects(dt);requestAnimationFrame(loop)
+ effects(dt);drawPeople();requestAnimationFrame(loop)
 }
 const sparks=[],snow=Array.from({length:150},()=>[rand(),rand(),rand()]),lamps=Array.from({length:25},()=>[rand(),rand(),rand()]);
 function burst(x,y){
@@ -132,11 +132,11 @@ function effects(dt){
  g.restore()
 }
 const sheet=$('#sheet'),paper=$('#paper');
-function modal(html,game=false){sheet.classList.toggle('game',game);paper.innerHTML=html;if(!sheet.open)sheet.showModal();syncFilm();sheet.scrollTop=0}
+function modal(html,game=false){quietTalk();sheet.classList.toggle('game',game);paper.innerHTML=html;if(!sheet.open)sheet.showModal();syncFilm();sheet.scrollTop=0}
 function book(){
  let done=stamps.size===7;
  modal('<h2>新春集福册</h2><p>'+(done?'七福齐聚，愿你新岁常欢喜！':'已集 '+stamps.size+' / 7 枚福印，点一枚印章去逛摊。')+'</p><div class="seals">'+shops.map(([name,word],i)=>'<button data-id="'+i+'" class="'+(stamps.has(i)?'got':'')+'"><b>'+word+'</b>'+name.replace('窗花','')+'</button>').join('')+'</div><button class="red" id="gift">'+(done?'保存新春福笺':'去集福')+'</button>');
- allEls('.seals button').forEach(b=>b.onclick=()=>{sheet.close();visit('shop',+b.dataset.id);if(gameNames[chosen])playStall(chosen)});
+ allEls('.seals button').forEach(b=>b.onclick=()=>{sheet.close();visit('shop',+b.dataset.id);if(chosen===6)lampTap();else if(gameNames[chosen])playStall(chosen)});
  $('#gift').onclick=()=>{if(done)return card();sheet.close();visit('shop',shops.findIndex((_,j)=>!stamps.has(j)))}
 }
 function card(){
@@ -151,9 +151,10 @@ function card(){
 }
 $('#close').onclick=()=>sheet.close();sheet.onclick=e=>{if(e.target===sheet){let r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()}};
 $('#book').onclick=book;$('#help').onclick=()=>{
- modal('<h2>逛庙会</h2><section><b>看看四周</b><br>左右拖动或按方向键转动视角，点「全景」回正。<br><br><b>赏表演</b><br>点舞狮或戏台打亮表演区，点夜空放烟花。<br><br><b>集七福</b><br>点摊位，或用「逛摊」左右切换。糖人、剪纸、面具和杂货摊可玩游戏赢福印。集齐七枚后可保存新春福笺。进度保存在本机浏览器。</section><button id="go" class="red">开始游览</button>');$('#go').onclick=()=>sheet.close()
+ modal('<h2>逛庙会</h2><section><b>看看四周</b><br>左右拖动或按方向键转动视角，点「全景」回正。<br><br><b>赏表演</b><br>点舞狮或戏台打亮表演区，点夜空放烟花。<br><br><b>集七福</b><br>点摊位，或用「逛摊」左右切换。点行人聊聊，再点换一句。年画摊答判断题，花灯摊连点十次有惊喜。糖人、剪纸、面具和杂货摊可玩游戏赢福印。集齐七枚后可保存新春福笺。进度保存在本机浏览器。</section><button id="go" class="red">开始游览</button>');$('#go').onclick=()=>sheet.close()
 };
 $('#collect').onclick=()=>{
+ if(chosen===6)return lampTap();
  if(gameNames[chosen])return playStall(chosen);
  if(stamps.has(chosen))return book();
  mark(chosen);
@@ -173,6 +174,15 @@ function hit(x,y){
  let ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/width*2-1,1-y/height*2),camera);
  let hits=ray.intersectObjects(groups.slice(1,8),false);
  if(hits.length)return hits[0].object.userData.id;
+ // Also accept a tap in the open space between a stall's sign and counter.
+ let near=0,best=1;
+ shops.forEach((shop,i)=>{
+  const [cx,cy]=projectFair(shop[3],shop[4],shop[5]);
+  const radius=Math.max(15,height/view.d);
+  const score=((x-cx)/radius)**2+((y-cy)/(.83*radius))**2;
+  if(score<best){near=i+1;best=score}
+ });
+ if(near)return near;
  let pt=new T.Vector3();
  ray.ray.intersectPlane(new T.Plane(at(0,0,1),-1.6),pt);
  if(pt.y<-4.9&&pt.y>-9&&pt.x>-2.1&&pt.x<3.6)return 8;
@@ -187,7 +197,7 @@ canvas.onpointerdown=e=>{
 };
 canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY;
- if(!fingers.has(e.pointerId)){if(e.pointerType==='mouse'&&(!window.lastHover||performance.now()-window.lastHover>90)){window.lastHover=performance.now();hover=hit(x,y);canvas.style.cursor=hover?'pointer':'grab'}return}
+ if(!fingers.has(e.pointerId)){if(e.pointerType==='mouse'&&(!window.lastHover||performance.now()-window.lastHover>90)){window.lastHover=performance.now();hover=hit(x,y);canvas.style.cursor=hover||personAt(x,y)!==-1?'pointer':'grab'}return}
  fingers.set(e.pointerId,{x,y});
  if(fingers.size>1)return;
  let dx=x-drag.x,dy=y-drag.y;
@@ -198,8 +208,11 @@ function endTouch(e){
  fingers.delete(e.pointerId);
  if(fingers.size){let p=[...fingers.values()][0];drag={...p,a:target.a,p:target.p,moved:true};return}
  if(!drag.moved&&e.type==='pointerup'){
+  const who=personAt(e.clientX,e.clientY);
+  if(who>=0)return talkTo(who);
+  quietTalk();
   let n=hit(e.clientX,e.clientY);
-  if(n>0&&n<=7){visit('shop',n-1);if(gameNames[n-1])playStall(n-1)}
+  if(n>0&&n<=7){visit('shop',n-1);if(n===7)lampTap();else if(gameNames[n-1])playStall(n-1)}
   else if(n===8||n===9)visit(n===8?'lion':'stage');
   else if(e.clientY<height*.46)burst(e.clientX,e.clientY)
  }
