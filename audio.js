@@ -1,26 +1,24 @@
 'use strict';
 const fairSound=(()=>{
  const buttons=[...document.querySelectorAll('.soundToggle')];
- const key='changan-muted';
+ // Start each new visit with sound enabled. Mute lasts for this page only.
  let muted=false,ctx,gain,decoded,nextHit=0;
- try{muted=localStorage.getItem(key)==='1'}catch{}
  const bytes=window.offlineFair?.bounce
    ?Promise.resolve(Uint8Array.from(atob(window.offlineFair.bounce),c=>c.charCodeAt(0)).buffer)
    :fetch('assets/bounce.wav?v=3').then(r=>{if(r.ok)return r.arrayBuffer()}).catch(()=>null);
  const music=document.getElementById('fairMusic'),musicLevel=.56;
- if(!window.offlineFair&&(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=600)){
-   music.src='assets/music-mobile.mp3?v=7'
- }
+ const mobileMusic=!window.offlineFair&&(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=600);
  let musicGain,blocked=false;
  music.volume=musicLevel;
+ music.autoplay=!document.hidden;
+ music.src=mobileMusic?'assets/music-mobile.mp3?v=7':music.dataset.src;
 
  // Keep native playback available before Web Audio has permission to run.
  function playMusic(){
    if(muted||document.hidden||!music.paused||music.error)return;
-   music.preload='metadata';
    music.play()?.catch(error=>{
      if(error.name==='NotAllowedError'&&music.paused&&!muted&&!document.hidden){
-       blocked=true;showState()
+       blocked=true;showState();retryInWeChat()
      }
    })
  }
@@ -28,6 +26,14 @@ const fairSound=(()=>{
    if(muted||document.hidden){music.pause();return}
    if(blocked){blocked=false;showState()}
  });
+ // Some WeChat versions expose the bridge before this script executes.
+ let bridgeTried=false;
+ function retryInWeChat(){
+   const bridge=window.WeixinJSBridge;
+   if(bridgeTried||!bridge||typeof bridge.invoke!=='function'||muted||document.hidden||!music.paused)return;
+   bridgeTried=true;
+   try{bridge.invoke('getNetworkType',{},()=>playMusic())}catch{}
+ }
  function connectMusic(){
    if(musicGain||ctx.state!=='running')return;
    try{
@@ -90,14 +96,13 @@ const fairSound=(()=>{
  }
  buttons.forEach(b=>b.onclick=()=>{
    muted=!(muted||blocked);blocked=false;
-   try{localStorage.setItem(key,muted?'1':'0')}catch{}
    refreshSound();
    if(!muted)unlock()
  });
- for(const name of ['pointerdown','pointerup','touchend','keydown','click'])document.addEventListener(name,unlock,{capture:true,passive:true});
+ for(const name of ['pointerdown','pointerup','touchstart','touchend','keydown','click'])document.addEventListener(name,unlock,{capture:true,passive:true});
  document.addEventListener('visibilitychange',refreshSound);
- document.addEventListener('WeixinJSBridgeReady',playMusic,{once:true});
+ document.addEventListener('WeixinJSBridgeReady',()=>{playMusic();retryInWeChat()},{once:true});
  window.addEventListener('pagehide',()=>music.pause());
  window.addEventListener('pageshow',event=>{if(event.persisted)refreshSound()});
- return {merge,start:refreshSound}
+ return {merge,start:refreshSound,playMusic}
 })();

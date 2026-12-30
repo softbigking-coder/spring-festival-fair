@@ -59,6 +59,7 @@ function enter(){
  if(entered)return;
  entered=ready=true;clearTimeout(entryTimer);clearTimeout(window.fairWait);
  document.body.classList.add('ready');
+ fairSound.playMusic();
  if(!in3D){
    sceneState.hidden=false;
    if(loading3d&&step3d>=79)filmTimer=setTimeout(playFilm,900);
