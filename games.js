@@ -480,19 +480,39 @@ const riddles=[
  ['古典文学','《诗经》的“风、雅、颂”是作品的分类，“赋、比、兴”则是传统诗学概括的表现手法。',true,'两组三项合称《诗经》六义。赋偏重铺陈，比借物作比，兴常由他物引出所咏之辞。'],
  ['古代汉语','“沛公军霸上”和“吾师道也”中的“军”和“师”都保留了名词用法。',false,'两字都作动词用。“军”指驻军，“师”指学习。判断词性需要看它在句中的作用。']
 ];
-let questionBag=[];
+const yearGoal=3,yearKey='changan-year-quiz-v1';
+let questionBag=[],yearSolved=new Set();
+try{
+ const saved=JSON.parse(localStorage.getItem(yearKey)||'[]');
+ yearSolved=new Set(saved.filter(i=>Number.isInteger(i)&&i>=0&&i<riddles.length));
+ if(yearSolved.size>=yearGoal)yearSolved.clear()
+}catch{}
 function yearQuiz(area,id,replay){
- if(!questionBag.length)questionBag=shuffled(riddles);
- const [subject,claim,key,reason]=questionBag.pop();
- area.innerHTML='<p>判断这句话是否正确，答对收下「丰」字福印。</p>'+
+ const practice=stamps.has(id);
+ if(!questionBag.length)questionBag=shuffled(riddles.map((_,i)=>i).filter(i=>practice||!yearSolved.has(i)));
+ const index=questionBag.pop(),[subject,claim,key,reason]=riddles[index];
+ const progress=()=>practice?'已收下「丰」字福印，继续挑战吧！':yearSolved.size===yearGoal?'已答对 3 题':yearSolved.size?'已答对 '+yearSolved.size+' 题，再答对 '+(yearGoal-yearSolved.size)+' 题集福。':'累计答对 3 题，收下「丰」字福印。';
+ area.innerHTML='<p id="yearProgress">'+progress()+'</p>'+
  '<div class="printCard"><div class="printSeal">丰</div><b>'+subject+'</b><blockquote>'+claim+'</blockquote></div>'+
  '<div class="buttons" id="judge"><button>✓　正确</button><button>✕　错误</button></div><div id="verdict" role="status"></div>';
  allEls('#judge button').forEach((btn,k)=>btn.onclick=()=>{
-   const won=(k===0)===key;
-   if(won)mark(id);
+   if($('#judge').hidden)return;
    $('#judge').hidden=true;
-   $('#verdict').innerHTML='<h3>'+(won?'答对了，收下「丰」字福印！':'答错了，这句话'+(key?'正确':'错误')+'。')+'</h3><p>'+reason+'</p><div class="buttons"><button class="again red">再答一题</button><button class="leave">'+(won&&stamps.size===7?'查看七福':'继续逛')+'</button></div>';
+   const correct=(k===0)===key;
+   if(correct&&!practice){
+     yearSolved.add(index);
+     $('#yearProgress').textContent=progress();
+     if(yearSolved.size===yearGoal)mark(id);
+     try{
+       if(stamps.has(id))localStorage.removeItem(yearKey);
+       else localStorage.setItem(yearKey,JSON.stringify([...yearSolved]))
+     }catch{}
+   }
+   const earned=!practice&&stamps.has(id);
+   const message=earned?'答对了，收下「丰」字福印！':correct?'答对了！':'答错了，这句话'+(key?'正确':'错误')+'。';
+   const showBook=stamps.size===7;
+   $('#verdict').innerHTML='<h3>'+message+'</h3><p>'+reason+'</p><div class="buttons"><button class="again red">'+(earned?'继续挑战':'下一题')+'</button><button class="leave">'+(showBook?'查看七福':'继续逛')+'</button></div>';
    $('.again').onclick=replay;
-   $('.leave').onclick=()=>won&&stamps.size===7?book():sheet.close()
+   $('.leave').onclick=()=>showBook?book():sheet.close()
  })
 }
