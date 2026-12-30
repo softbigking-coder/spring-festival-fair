@@ -14,7 +14,7 @@ const fairSound=(()=>{
  // Keep native playback available before Web Audio has permission to run.
  function playMusic(){
    if(muted||document.hidden||!music.paused||music.error)return;
-   music.preload='auto';
+   music.preload='metadata';
    music.play()?.catch(error=>{
      if(error.name==='NotAllowedError'&&music.paused&&!muted&&!document.hidden){
        blocked=true;showState()
@@ -96,6 +96,5 @@ const fairSound=(()=>{
  document.addEventListener('WeixinJSBridgeReady',playMusic,{once:true});
  window.addEventListener('pagehide',()=>music.pause());
  window.addEventListener('pageshow',event=>{if(event.persisted)refreshSound()});
- refreshSound();
- return {merge}
+ return {merge,start:refreshSound}
 })();

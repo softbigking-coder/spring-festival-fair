@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171129">
+<title>新春庙会 · 长安灯市</title>
+<meta name="description" content="走进雪夜长安，赏一场舞狮，点亮七个年俗小摊，收下一张属于你的新春福笺。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23be3222'/%3E%3Ctext x='6' y='36' fill='%23ffe29d' font-size='36'%3E福%3C/text%3E%3C/svg%3E">
+<style>/*FAIR_STYLES*/</style>
+</head>
+<body>
+<div id="load" aria-label="进入新春庙会">
+  <div class="welcome">
+    <div class="lantern" aria-hidden="true"><i>福</i></div>
+    <div class="festName">新春庙会</div>
+    <div id="bar" role="progressbar" aria-label="庙会加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4"><i id="level"></i></div>
+    <div id="step"><span id="stepName" role="status">点亮花灯</span><b id="percent">4%</b></div>
+    <div class="loadActions">
+      <button class="red" id="enterEarly" hidden>先逛庙会</button>
+      <a id="reload" href="?v=6&amp;lite=1" hidden>重新打开轻量版</a>
+      <noscript>请在支持 JavaScript 的浏览器里打开</noscript>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+ var p=4, label=document.getElementById('stepName'), bar=document.getElementById('bar');
+ window.fairStep=function(amount,name){
+   p=Math.max(p,Math.min(100,Math.round(amount)));
+   bar.setAttribute('aria-valuenow',p);
+   document.getElementById('level').style.width=p+'%';
+   document.getElementById('percent').textContent=p+'%';
+   if(name)label.textContent=name;
+ };
+ window.fairWait=setTimeout(function(){
+   if(document.body.classList.contains('ready'))return;
+   label.textContent='连接较慢，可以重新打开';
+   document.getElementById('reload').hidden=false
+ },12000);
+})();
+</script>
+<canvas id="sky"></canvas>
+<div id="preview"><img alt="" id="still" aria-hidden="true" draggable="false"></div>
+<canvas id="world" aria-label="可左右转动的新春庙会三维场景" tabindex="0"></canvas>
+<canvas id="fx"></canvas>
+<div id="edge"></div>
+<header>
+<div class="brand"><div class="eyebrow"><b></b>长 安 灯 市<b></b></div><h1>新春庙会<i>福</i></h1></div>
+<div class="tools">
+<button id="book" aria-label="打开集福册"><span data-icon="book"></span>集福册 <em id="total">0 / 7</em></button>
+<button type="button" class="soundToggle" aria-label="声音"></button>
+<button id="pause" aria-label="暂停动画" title="暂停动画" data-icon="pause"></button>
+<button id="help" aria-label="游玩说明" title="游玩说明" data-icon="help"></button>
+</div>
+</header>
+<div id="notice" role="status"></div>
+<div id="tray">
+<div id="stall" hidden>
+<button id="back" data-icon="left" aria-label="上一摊"></button>
+<div><strong id="stallName"></strong><small id="blessing"></small></div>
+<button id="collect">盖印</button>
+<button id="next" data-icon="right" aria-label="下一摊"></button>
+</div>
+<nav aria-label="游览">
+<button data-view="all" class="active"><span data-icon="home"></span>全景</button>
+<button data-view="lion"><span data-icon="lion"></span>舞狮</button>
+<button data-view="stage"><span data-icon="fan"></span>戏台</button>
+<button data-view="shop"><span data-icon="shop"></span>逛摊</button>
+<button data-view="fire"><span data-icon="fire"></span>放烟花</button>
+</nav>
+</div>
+<dialog id="sheet"><button id="close" aria-label="关闭" data-icon="close"></button><button type="button" class="soundToggle" aria-label="声音"></button><div id="paper"></div></dialog>
+<button id="sceneState" hidden></button>
+<audio id="fairMusic" loop preload="none" src="assets/gong-xi-fa-cai.mp3?v=4"></audio>
+<script>fairStep(9,'备好年货')</script>
+<script>/*FAIR_APP*/</script>
+<script>fairStep(15,'挂起招牌');document.getElementById('still').src="data:image/jpeg;base64,COVER_JPEG";</script>
+<script>fairStep(21,'准备灯市');refresh();init();fairSound.start();</script>
+</body>
+</html>

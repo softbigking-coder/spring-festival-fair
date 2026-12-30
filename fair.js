@@ -56,10 +56,10 @@ function framing(){
  return {x:0,y:0,z:a<.9?2.3:2.42,d:Math.max(17.9,Math.min(35,17.45/a)),p:a<.85?34:25,a:target.a,depth:33};
 }
 function resize(){
- width=innerWidth;height=innerHeight;dpr=Math.min(devicePixelRatio||1,1.75,Math.sqrt(2400000/(width*height)));
+ width=document.documentElement.clientWidth||innerWidth;height=document.documentElement.clientHeight||innerHeight;dpr=Math.min(devicePixelRatio||1,smallScreen?1.5:1.75,Math.sqrt((smallScreen?950000:2400000)/(width*height)));
  for(let el of [fx,sky]){el.width=width*dpr;el.height=height*dpr;el.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
- skyPaint();renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);
- Object.assign(target,framing());Object.assign(view,target);aim();
+ skyPaint();if(renderer){renderer.setPixelRatio(dpr);renderer.setSize(width,height,false)}
+ Object.assign(target,framing());Object.assign(view,target);if(camera)aim();placePreview();
 
 }
 addEventListener('resize',resize);
@@ -77,20 +77,27 @@ function visit(m,id=0){
  mode=m;chosen=(id+7)%7;
  if(m==='all'||m==='stage')target.a=0;
  if(m==='lion')target.a=9;
- if((m==='lion'||m==='stage')&&!playing)$('#pause').click();
+ if(m==='lion'||m==='stage'){
+   if(!playing)$('#pause').click();
+   if(!in3D)tell(loading3d?'立体场景加载中，可以先逛摊位':'点右上角开启 3D，观看表演');
+   else if(!sequence)tell(loadDance.active?'表演准备中':'点右上角重试舞狮动画')
+ }
  $('#stall').hidden=m!=='shop';
  allEls('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===m));
  refresh();
 }
 $('#next').onclick=()=>visit('shop',chosen+1);$('#back').onclick=()=>visit('shop',chosen-1);
 function loop(now){
+ if(smallScreen&&now-prev<30){requestAnimationFrame(loop);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now;
  if(sheet.open||document.hidden){requestAnimationFrame(loop);return}
  if(playing)clock+=dt;
  if(!playing&&Math.abs(view.a-target.a)<.01&&!sparks.length&&loop.lastHover===hover&&loop.lastMode===mode+chosen&&loop.lastSize===width+':'+height&&loop.lastAngle===target.a){requestAnimationFrame(loop);return}
  loop.lastAngle=target.a;loop.lastHover=hover;loop.lastMode=mode+chosen;loop.lastSize=width+':'+height;
  for(let k in view)view[k]=mix(view[k],target[k],1-Math.exp(-dt*6.3));
- aim();drawWorld();effects(dt);requestAnimationFrame(loop)
+ if(in3D){try{aim();drawWorld()}catch(e){console.warn(e);lost3D()}}
+ else placePreview();
+ effects(dt);requestAnimationFrame(loop)
 }
 const sparks=[],snow=Array.from({length:150},()=>[rand(),rand(),rand()]),lamps=Array.from({length:25},()=>[rand(),rand(),rand()]);
 function burst(x,y){
@@ -162,6 +169,7 @@ allEls('nav button').forEach(el=>el.onclick=()=>{let v=el.dataset.view;
 });
 function hit(x,y){
  if(!ready)return 0;
+ if(!in3D)return hitPreview(x,y);
  let ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/width*2-1,1-y/height*2),camera);
  let hits=ray.intersectObjects(groups.slice(1,8),false);
  if(hits.length)return hits[0].object.userData.id;
@@ -202,4 +210,3 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'||e.key==='Home')visit('all');
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){let d=e.key==='ArrowLeft'?-1:1;target.a=clamp(target.a+8*d,-31,31)}
 });
-refresh();init();

@@ -1,5 +1,7 @@
 'use strict';
-const T=THREE, $=s=>document.querySelector(s), allEls=s=>[...document.querySelectorAll(s)];
+let T,in3D=false;
+const smallScreen=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=600;
+const $=s=>document.querySelector(s), allEls=s=>[...document.querySelectorAll(s)];
 const canvas=$('#world'), fx=$('#fx'), pen=fx.getContext('2d');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, rad=Math.PI/180;
 let width=innerWidth,height=innerHeight,dpr=1,ready=false,playing=true,clock=0,prev=0,mode='all',chosen=0,hover=0;
@@ -76,23 +78,11 @@ void main(){
  col+=lit*vec3(.18,.1,.02);
  gl_FragColor=vec4(col,1.);
 }`;
-async function unpack(name){
- let bytes;
- if(window.offlineFair){bytes=Uint8Array.from(atob(offlineFair[name]),ch=>ch.charCodeAt(0))}
- else {
-   let r;
-   for(let j=0;j<3;j++){
-     try {r=await fetch('assets/'+name+'.bin?v=2');if(!r.ok)throw Error(r.status);bytes=new Uint8Array(await r.arrayBuffer());break;}
-     catch(e){if(j===2)throw e;await new Promise(res=>setTimeout(res,300*(j+1)))}
-   }
- }
- if(bytes[0]===31&&bytes[1]===139)return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
- return bytes.buffer
-}
-function build(buf){
+async function build(buf){
  let dv=new DataView(buf),ptr=0;
  const u=()=>dv.getUint8(ptr++),s=()=>dv.getUint16((ptr+=2)-2,true),i=()=>dv.getUint32((ptr+=4)-4,true),f=()=>dv.getFloat32((ptr+=4)-4,true);
  const count=i(),total=i(),lightCount=i();bones=i();
+ let sliceTime=performance.now();
  const mesh=[],buckets=Array.from({length:12},()=>[]);
  for(let m=0;m<count;m++){
   const n=i(),t=i(),sm=u(),xyz=new Float32Array(n*3),idx=new Uint16Array(t*3);
@@ -100,6 +90,9 @@ function build(buf){
   for(let j=0;j<idx.length;j++)idx[j]=s();
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(xyz,3));geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals();
   mesh.push({n,xyz,idx,sm,norm:geo.attributes.normal.array});
+  if(performance.now()-sliceTime>18){
+    progress3D(79+6*(m+1)/count,'搭起戏台');await nextPaint();sliceTime=performance.now()
+  }
  }
  for(let j=0;j<total;j++){
   let g=mesh[s()],b=s(),id=u(),col=[u()/255,u()/255,u()/255,u()];
@@ -109,8 +102,9 @@ function build(buf){
  palette=new Float32Array(bones*12);
  for(let j=0;j<bones;j++)palette[j*12]=palette[j*12+5]=palette[j*12+10]=1;
  tex=new T.DataTexture(palette,3,bones,T.RGBAFormat,T.FloatType);tex.needsUpdate=true;
- shadow=new T.WebGLRenderTarget(1536,1536,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
- shadow.depthTexture=new T.DepthTexture(1536,1536,T.UnsignedIntType);
+ const mapSize=smallScreen?768:1536;
+ shadow=new T.WebGLRenderTarget(mapSize,mapSize,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+ shadow.depthTexture=new T.DepthTexture(mapSize,mapSize,T.UnsignedIntType);
  shcam=new T.OrthographicCamera(-17,17,17,-17,.1,62);
  shcam.up.set(0,0,1);shcam.position.set(-10,-16,24);shcam.lookAt(0,0,0);shcam.updateMatrixWorld();
  const uniforms={poses:{value:tex},boneN:{value:bones},depthImg:{value:shadow.depthTexture},sunVP:{value:new T.Matrix4().multiplyMatrices(shcam.projectionMatrix,shcam.matrixWorldInverse)},lit:{value:0}};
@@ -133,6 +127,9 @@ function build(buf){
    const flip=M.determinant()<0;
    for(let l=0;l<g.idx.length;l+=3){index[k++]=off+g.idx[l];index[k++]=off+g.idx[l+(flip?2:1)];index[k++]=off+g.idx[l+(flip?1:2)]}
    off+=g.n;
+   if(performance.now()-sliceTime>18){
+     progress3D(85+10*j/buckets.length,'摆好摊位');await nextPaint();sliceTime=performance.now()
+   }
   }
   let geo=new T.BufferGeometry();
   for(let [key,arr,dim] of [['position',xyz,3],['normal',nn,3],['tint',cols,4],['meta',meta,2]])geo.setAttribute(key,new T.BufferAttribute(arr,dim));
@@ -181,24 +178,9 @@ function drawWorld(){
   let active=(mode==='shop'&&chosen+1===j)||(j===8&&mode==='lion')||(j===9&&mode==='stage');
   groups[j].material.uniforms.lit.value=j===hover?.8:active?.6+.27*Math.sin(clock*4):0
  }
- if(shadowN++%3===0){
+ if(shadowN++%(smallScreen?6:3)===0){
    scene.overrideMaterial=shade;halos.visible=false;renderer.setRenderTarget(shadow);renderer.render(scene,shcam);
    renderer.setRenderTarget(null);scene.overrideMaterial=null;halos.visible=true;
  }
  renderer.render(scene,camera)
-}
-async function init(){
- try{
-  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-  scene=new T.Scene();camera=new T.PerspectiveCamera(30,width/height,.1,90);camera.up.set(0,0,1);
-  resize();
-  let shape=unpack('fair'),data=unpack('dance');
-  build(await shape);ready=true;aim();drawWorld();
-  document.body.classList.add('ready');
-  requestAnimationFrame(loop);
-  motion(await data)
- }catch(e){
-  console.error(e);$('#load').innerHTML='<span>庙会加载遇到困难</span><button onclick="location.reload()">重新加载</button>';
-  $('#load').style.cssText='opacity:1;visibility:visible;pointer-events:auto'
- }
 }

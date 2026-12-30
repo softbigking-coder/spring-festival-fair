@@ -85,3 +85,10 @@ canvas#paperArt{position:relative;display:block;pointer-events:auto;touch-action
 .candyPop{position:absolute;z-index:3;color:white;white-space:nowrap;font:bold 20px Georgia,serif;text-shadow:0 2px 3px #980d04,0 0 5px #773720;pointer-events:none;animation:scoreFly .8s ease-out forwards}
 @keyframes scoreFly{0%{transform:translate(-50%,-10%) scale(.67)}30%{transform:translate(-50%,-130%) scale(1.06)}100%{transform:translate(-50%,-280%);opacity:0}}
 @media(max-height:500px){#bowl{grid-column:1;grid-row:1/6;max-width:50dvh}.sugarScore,#gameArea .chain{width:100%;max-width:100%;grid-column:2}}
+@supports not (aspect-ratio:1){
+ #tileBoard:before,#rack span:before,.cutboard:before,#bowl:before,#sight:before,.sweet:before{display:block;content:"";padding-top:100%}
+ #tileBoard:before{padding-top:87.5%}#tileBoard button{height:17%}
+ #bowl:before{padding-top:115%}
+ #bowl .toffee,.cutboard #paperArt{position:absolute;inset:0;top:0;left:0;height:100%}
+ #maskGrid{height:min(52vh,80vw,420px)}
+}

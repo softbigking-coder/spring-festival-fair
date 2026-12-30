@@ -365,11 +365,11 @@ function stackGoods(area,id,replay,finish){
    const places=slots.map(pos);
    slots.forEach((slot,j)=>{
      let n=tray[j],face=slot.firstChild;
-     if(n===undefined){slot.replaceChildren();slot.className='';return}
+     if(n===undefined){slot.textContent="";slot.className='';return}
      const k=kind(n),to=places[j],from=origins.get(n);
      if(!face||+face.dataset.id!==n){
        face=document.createElement('i');face.className='stockFace';face.dataset.id=n;face.innerHTML=goods[k];
-       face.title=goodNames[k];slot.replaceChildren(face)
+       face.title=goodNames[k];slot.textContent="";slot.append(face)
      }else face.getAnimations?.().forEach(a=>a.cancel());
      slot.className='occupied'+(tray.some(p=>n!==p&&kind(p)===k)?' pair':'');
      if(!from)return;
@@ -446,7 +446,7 @@ function stackGoods(area,id,replay,finish){
  }
  function undo(){
     if(!st.undo||!st.order.length||st.order.length===pieces.length)return;
-    clearTimeout(endingTimer);layer.replaceChildren();lastCombo=-1e4;
+    clearTimeout(endingTimer);layer.textContent="";lastCombo=-1e4;
     ended=false;stash[id]=st;area.querySelector('.finish')?.remove();
     const before=positions(),n=st.order.pop();taken.delete(n);st.undo--;
     tray=computeTray();reveal();syncRack(before);
