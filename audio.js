@@ -8,6 +8,9 @@ const fairSound=(()=>{
    ?Promise.resolve(Uint8Array.from(atob(window.offlineFair.bounce),c=>c.charCodeAt(0)).buffer)
    :fetch('assets/bounce.wav?v=3').then(r=>{if(r.ok)return r.arrayBuffer()}).catch(()=>null);
  const music=document.getElementById('fairMusic'),musicLevel=.56;
+ if(!window.offlineFair&&(matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=600)){
+   music.src='assets/music-mobile.mp3?v=7'
+ }
  let musicGain,blocked=false;
  music.volume=musicLevel;
 

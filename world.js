@@ -153,8 +153,10 @@ async function build(buf){
 }
 function motion(buf){
  const n=bones*12,low=new Float32Array(buf,0,n),step=new Float32Array(buf,n*4,n),d=new Uint16Array(buf,n*8);
- sequence=new Float32Array(n*288);
+ const merging=!!sequence;
+ if(!merging)sequence=new Float32Array(n*288);
  for(let j=0;j<n;j++){
+  if(merging&&step[j]===0)continue;
   let q=0;
   for(let a=0;a<288;a++){q=(q+d[j*288+a])&65535;sequence[a*n+j]=low[j]+step[j]*q}
  }

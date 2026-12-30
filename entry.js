@@ -71,15 +71,21 @@ function readScene(name,onProgress,attempt=0){
  return new Promise((resolve,reject)=>{
    const req=new XMLHttpRequest();
    req.open('GET','assets/'+name+'.bin?v=2'+(attempt?'&retry='+attempt:''));
-   req.responseType='arraybuffer';req.timeout=20000;
-   const size=name==='fair'?590463:928804;
-   req.onprogress=e=>onProgress(Math.min(1,e.loaded/(e.lengthComputable&&e.total?e.total:size)));
+   req.responseType='arraybuffer';
+   const size={fair:590463,dance:928804,show:241092,crowd:687218}[name];
+   // A progressing transfer can outlive a slow network. Only retry a stalled one.
+   let timer;
+   const watch=()=>{clearTimeout(timer);timer=setTimeout(()=>req.abort(),18000)};
+   req.onloadend=()=>clearTimeout(timer);
+   req.onprogress=e=>{
+     watch();onProgress(Math.min(1,e.loaded/(e.lengthComputable&&e.total?e.total:size)))
+   };
    req.onerror=req.ontimeout=req.onabort=()=>reject(Error(name+' not reachable'));
    req.onload=()=>{
      if(req.status<200||req.status>=300||!req.response)return reject(Error(name+' HTTP '+req.status));
      onProgress(1);resolve(new Uint8Array(req.response))
    };
-   req.send()
+   watch();req.send()
  })
 }
 async function unpack(name,onProgress=()=>{}){
@@ -97,14 +103,20 @@ async function unpack(name,onProgress=()=>{}){
  }
 }
 async function loadDance(){
- if(sequence||!in3D||loadDance.active)return;
+ if(loadDance.complete||!in3D||loadDance.active)return;
  loadDance.active=true;
  try{
-   motion(await unpack('dance'));
+   if(smallScreen&&!window.offlineFair){
+     if(!sequence)motion(await unpack('show'));
+     if(!in3D)return;
+     sceneState.hidden=true;
+     motion(await unpack('crowd'))
+   }else motion(await unpack('dance'));
+   loadDance.complete=true;
    if(in3D)sceneState.hidden=true
  }catch(e){
    console.warn('舞狮动作暂未载入',e);
-   if(in3D){sceneState.hidden=false;sceneState.disabled=false;sceneState.textContent='重试舞狮动画'}
+   if(in3D){sceneState.hidden=false;sceneState.disabled=false;sceneState.textContent=sequence?'重试游客动画':'重试舞狮动画'}
  }finally{loadDance.active=false}
 }
 let restoreByReload=false,loadAttempt=0;
@@ -160,7 +172,7 @@ function init(){
  }
  canvas.addEventListener('webglcontextlost',lost3D);
  sceneState.onclick=()=>{
-   if(in3D){sceneState.disabled=true;sceneState.textContent='舞狮准备中';loadDance();return}
+   if(in3D){sceneState.disabled=true;sceneState.textContent='动画载入中';loadDance();return}
    if(restoreByReload){location.reload();return}
    start3D()
  };
