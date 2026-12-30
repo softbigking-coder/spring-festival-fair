@@ -18,7 +18,7 @@
     <div id="step"><span id="stepName" role="status">点亮花灯</span><b id="percent">4%</b></div>
     <div class="loadActions">
       <button class="red" id="enterEarly" hidden>先逛庙会</button>
-      <a id="reload" href="?v=12&amp;lite=1" hidden>重新打开轻量版</a>
+      <a id="reload" href="?v=13&amp;lite=1" hidden>重新打开轻量版</a>
       <noscript>请在支持 JavaScript 的浏览器里打开</noscript>
     </div>
   </div>
@@ -60,13 +60,19 @@
 </header>
 <div id="notice" role="status"></div>
 <div id="tray">
+<button id="guideToggle" type="button" aria-controls="guideNav stall" aria-expanded="true" aria-label="收起指引栏" title="收起指引栏">
+<svg viewBox="0 0 64 26" fill="none" aria-hidden="true">
+<path d="M9 13h8m30 0h8" stroke="currentColor" opacity=".55"/>
+<path d="m22 9 10 8 10-8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</button>
 <div id="stall" hidden>
 <button id="back" data-icon="left" aria-label="上一摊"></button>
 <div><strong id="stallName"></strong><small id="blessing"></small></div>
 <button id="collect">盖印</button>
 <button id="next" data-icon="right" aria-label="下一摊"></button>
 </div>
-<nav aria-label="游览">
+<nav id="guideNav" aria-label="游览">
 <button data-view="all" class="active"><span data-icon="home"></span>全景</button>
 <button data-view="lion"><span data-icon="lion"></span>舞狮</button>
 <button data-view="stage"><span data-icon="fan"></span>戏台</button>

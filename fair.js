@@ -74,6 +74,14 @@ function refresh(){
  $('#stallName').textContent=shops[chosen][0];$('#blessing').textContent=shops[chosen][2];
  $('#collect').textContent=chosen===6?lampLabel():gameNames[chosen]||(stamps.has(chosen)?'已盖印':'盖福印');
 }
+const guideToggle=$('#guideToggle');
+function setGuideOpen(open){
+ $('#tray').classList.toggle('folded',!open);
+ guideToggle.setAttribute('aria-expanded',String(open));
+ guideToggle.title=open?'收起指引栏':'展开指引栏';
+ guideToggle.setAttribute('aria-label',guideToggle.title)
+}
+guideToggle.onclick=()=>setGuideOpen(guideToggle.getAttribute('aria-expanded')!=='true');
 function visit(m,id=0){
  quietTalk();mode=m;chosen=(id+7)%7;
  if(m==='all'||m==='stage')target.a=0;
@@ -83,6 +91,8 @@ function visit(m,id=0){
    if(!in3D)playFilm()
  }
  $('#stall').hidden=m!=='shop';
+ // Reveal the action for stalls that need the tray to collect their stamp.
+ if(m==='shop'&&!gameNames[chosen]&&chosen!==6)setGuideOpen(true);
  allEls('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===m));
  refresh();
 }
