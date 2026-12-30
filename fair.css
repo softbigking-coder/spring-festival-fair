@@ -14,10 +14,10 @@ header{position:absolute;top:max(28px,env(safe-area-inset-top));left:3.2%;right:
 #tray{position:absolute;bottom:max(30px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
 nav,#stall{display:flex;align-items:center;padding:7px;border-radius:14px;gap:5px;position:relative;pointer-events:auto}
 nav:before{content:'';position:absolute;inset:3px;border:1px solid #ffc37433;border-radius:10px;pointer-events:none}
-nav button{position:relative;min-width:105px;height:47px;border-radius:8px;font:600 18px var(--song);letter-spacing:.06em;padding:0 16px}
+nav button{position:relative;min-width:90px;height:40px;border-radius:8px;font:600 16px var(--song);letter-spacing:.04em;padding:0 12px}
 nav button+button:before{content:'';position:absolute;left:-3px;width:1px;height:20px;background:linear-gradient(transparent,#c69052aa,transparent)}
 nav button.active,#collect,.red{color:#fff0c8;background:linear-gradient(#c44825,#9f231a);box-shadow:inset 0 0 0 1px #ffb45b8a, inset 0 0 13px #ec812533,0 1px 9px #39070980}
-nav button svg,nav button span[data-icon]{width:25px;height:25px}
+nav button svg,nav button span[data-icon]{width:22px;height:22px}
 @media(hover:hover){button:hover{background:#bc552331;color:#fff5d4}.tools button:hover,.red:hover,#collect:hover{background-color:#c13e1f;filter:brightness(1.32)}}
 #hint,#notice{font-size:13px;letter-spacing:.09em;color:#ffedc4;text-align:center;white-space:nowrap;text-shadow:0 1px 4px black,0 1px 5px black;transition:opacity .35s}
 #notice{pointer-events:none;position:absolute;top:15%;left:50%;transform:translateX(-50%);background:#300e1de6;border:1px solid #ebb36c70;padding:10px 19px;border-radius:25px;font-size:15px;opacity:0}
@@ -70,10 +70,10 @@ h2{font:700 30px var(--song);margin:0 0 12px;color:var(--seal);letter-spacing:.1
 @media(max-width:750px),(max-height:540px){
 header{top:max(15px,env(safe-area-inset-top));left:4%;right:4%}h1{font-size:clamp(25px,6.85vw,34px);margin-top:4px}.eyebrow{font-size:10px;gap:6px;letter-spacing:1px}.eyebrow b{width:19px}
 .tools{gap:6px}.tools button{width:34px;height:34px}button svg,span[data-icon]{width:19px;height:19px}#book{font-size:13px;letter-spacing:0;padding:0 10px;gap:5px}#book em{font-size:12px;letter-spacing:0}#book span{display:none}
-#tray{width:100%;bottom:max(14px,env(safe-area-inset-bottom));gap:9px}nav{gap:0;padding:6px;width:min(94%,425px)}nav button{flex-direction:column;flex:1;min-width:0;font:14px "Microsoft YaHei",sans-serif;gap:4px;letter-spacing:0;height:55px;padding:0}
-nav button svg,nav button span[data-icon]{width:22px;height:22px}#zoom{display:none}#hint{font-size:12px}#stall{gap:6px;padding:8px;max-width:96%}#stall strong{font-size:18px}#stall small{font-size:12px}#collect{font-size:15px;padding:9px}#back,#next{width:26px}
+#tray{width:100%;bottom:max(14px,env(safe-area-inset-bottom));gap:9px}nav{gap:0;padding:5px;width:min(86%,382px)}nav button{flex-direction:column;flex:1;min-width:0;font:13px "Microsoft YaHei",sans-serif;gap:2px;letter-spacing:0;height:46px;padding:0}
+nav button svg,nav button span[data-icon]{width:20px;height:20px}#zoom{display:none}#hint{font-size:12px}#stall{gap:6px;padding:8px;max-width:96%}#stall strong{font-size:18px}#stall small{font-size:12px}#collect{font-size:15px;padding:9px}#back,#next{width:26px}
 }
-@media(max-height:540px){#tray{bottom:9px}nav button{flex-direction:row;height:33px}#hint{display:none}#stall small{display:none}}
+@media(max-height:540px){#tray{bottom:9px}nav{width:min(94%,400px)}nav button{flex-direction:row;height:32px}#hint{display:none}#stall small{display:none}}
 @media(max-width:365px){#stall small{font-size:11px}}
 #sheet .soundToggle{position:absolute;z-index:10;top:10px;left:11px;width:34px;height:34px;border-radius:50%;background:transparent;color:#893523}
 #sheet .soundToggle:hover{background:#92371d1a}
@@ -88,19 +88,19 @@ dialog.legacy[open]{display:block;margin:auto;position:fixed;top:50%;left:50%;tr
 /* Attach the folding tab to the upper edge of the visible controls. */
 #tray{transition:transform .24s cubic-bezier(.22,.72,.28,1)}
 #guideToggle{
- position:absolute;bottom:calc(100% - 1px);left:50%;margin-left:-34px;z-index:1;
- width:68px;height:30px;pointer-events:auto;touch-action:manipulation;
+ position:absolute;bottom:calc(100% - 1px);left:50%;margin-left:-23px;z-index:1;
+ width:46px;height:21px;pointer-events:auto;touch-action:manipulation;
  background:linear-gradient(180deg,#682721,#411a22);color:#ffda8d;
- border:1px solid #e8b46b99;border-bottom-color:#421921;border-radius:18px 18px 0 0;
+ border:1px solid #e8b46b99;border-bottom-color:#421921;border-radius:13px 13px 0 0;
  box-shadow:0 -3px 10px #28091635,inset 0 2px 6px #ffb54617;
  transition:border-radius .2s,transform .15s
 }
-#guideToggle:before{content:'';position:absolute;inset:-14px -3px 0;top:-14px;left:-3px;right:-3px;bottom:0}
-#guideToggle svg{width:62px;height:26px;transition:transform .24s}
+#guideToggle:before{content:'';position:absolute;top:-23px;left:-6px;right:-6px;bottom:0}
+#guideToggle svg{width:43px;height:18px;transition:transform .24s}
 #guideNav,#stall{transition:opacity .16s}
 #tray.folded{transform:translate(-50%,100%)}
-#tray.folded #guideToggle{border-radius:18px;border-bottom-color:#e8b46b99;height:34px}
-#tray.folded #guideToggle:before{top:-6px;bottom:-6px}
+#tray.folded #guideToggle{border-radius:18px;border-bottom-color:#e8b46b99;height:24px}
+#tray.folded #guideToggle:before{top:-10px;bottom:-10px}
 #tray.folded #guideToggle svg{transform:rotate(180deg)}
 #tray.folded #guideNav,#tray.folded #stall{visibility:hidden;opacity:0;pointer-events:none;transition:opacity .14s,visibility 0s .14s}
 @media(hover:hover){#guideToggle:hover{color:#fff2c3;background:linear-gradient(#943921,#582028)}}
