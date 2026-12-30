@@ -293,42 +293,177 @@ function newGoods(){
  }
  return {pieces,order:[],undo:2}
 }
+const parcelArt=art('<path fill="#aa231a" stroke="#791629" stroke-width="2" d="M8 21h48v32L32 61 8 53Z"/><path fill="#ee4d21" d="M9 22l23 7v30L9 52Z"/><path fill="#ffce56" d="M17 25l8 3v29l-8-3zm22 3 8-3v29l-8 3z"/><path fill="#fa6d27" stroke="#862821" stroke-width="2" d="M4 16l28-8 28 8v10l-28 9-28-9Z"/><path fill="#c33117" d="M5 17l27 8 27-8v8l-27 9-27-9Z"/><path stroke="#ffda70" stroke-width="7" fill="none" d="M18 29v-9l28-8M46 29v-9L18 12"/><path d="M32 16C4 16 21-7 32 16 43-7 60 16 32 16Z" fill="none" stroke="#ffd557" stroke-width="4" stroke-linejoin="round"/><circle fill="#ffe6a2" cx="32" cy="16" r="4"/>');
 function stackGoods(area,id,replay,finish){
  const st=stash[id]??=newGoods();
- let ended=false;
- area.innerHTML='<p>五层年货，凑齐 3 件相同的装箱。只能拿没被压住的，7 格装满就输了。</p><div id="tileBoard"></div><div id="rack"></div><div class="score"><span id="packed"></span><span id="capacity"></span></div><div class="buttons"><button id="startOver">重开</button><button id="undoTile" class="red"></button></div>';
- const board=$('#tileBoard'),rack=$('#rack');
- function undo(){
-    if(!st.undo||!st.order.length)return;
-    ended=false;stash[id]=st;area.querySelector('.finish')?.remove();st.order.pop();st.undo--;draw()
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ area.innerHTML='<p>点亮着的年货，凑齐 3 件就能装箱。别让 7 格装满！</p><div id="tileBoard"></div><div id="rack" aria-label="年货收纳槽"></div><div class="score stockScore"><span id="packed">'+parcelArt+'<b aria-live="polite"></b></span><span id="capacity"></span></div><div class="buttons"><button id="startOver">重开</button><button id="undoTile" class="red"></button></div><div class="packFX" aria-hidden="true"></div>';
+ const board=area.querySelector('#tileBoard'),rack=area.querySelector('#rack'),layer=area.querySelector('.packFX');
+ const packed=area.querySelector('#packed'),cap=area.querySelector('#capacity'),undoButton=area.querySelector('#undoTile');
+ const pieces=st.pieces,kind=n=>pieces[n].k;
+ const orderByKind=(a,b)=>kind(a)-kind(b);
+ const covers=pieces.map(p=>pieces.filter(other=>blocks(other,p)).map(r=>r.id));
+ const taken=new Set(st.order);
+ let ended=false,endingTimer,lastCombo=-1e4,streak=0;
+ board.innerHTML=pieces.map(p=>'<button style="left:'+((.7+p.x)*100/6.4)+'%;top:'+((.88+p.y-.075*p.z)*100/5.6)+'%;z-index:'+(p.z+1)+'" data-good="'+p.id+'" aria-label="'+goodNames[p.k]+'">'+goods[p.k]+'</button>').join('');
+ rack.innerHTML='<span></span>'.repeat(7);
+ const tiles=[...board.children],slots=[...rack.children];
+ function computeTray(){
+   let t=[];
+   for(const n of st.order){
+     t.push(n);
+     if(t.filter(x=>kind(x)===kind(n)).length===3)t=t.filter(x=>kind(x)!==kind(n))
+   }
+   return t.sort(orderByKind)
  }
- function draw(){
-  let left=st.pieces.filter(p=>!st.order.includes(p.id)),tray=[];
-  for(let n of st.order){
-    let k=st.pieces[n].k;
-    tray.push(k);if(tray.filter(x=>x===k).length===3)tray=tray.filter(x=>x!==k)
-  }
-  const available=left.filter(p=>!left.some(other=>blocks(other,p)));
-  board.innerHTML=left.map(p=>{
-   let enabled=available.includes(p);
-   return '<button '+(enabled?'':'disabled ')+'style="left:'+((.7+p.x)*100/6.4)+'%;top:'+((.88+p.y-.075*p.z)*100/5.6)+'%;z-index:'+(p.z+1)+'" data-good="'+p.id+'" aria-label="'+goodNames[p.k]+'">'+goods[p.k]+'</button>'
-  }).join('');
-  tray.sort((a,b)=>a-b);
-  rack.innerHTML=Array.from({length:7},(_,i)=>'<span>'+ (goods[tray[i]]||'')+'</span>').join('');
-  $('#packed').textContent='装箱 '+(st.order.length-tray.length)/3+' / '+st.pieces.length/3;
-  $('#capacity').textContent='空位 '+(7-tray.length)+' / 7';
-  $('#undoTile').disabled=!st.order.length||!st.undo;
-  $('#undoTile').textContent='撤回（剩 '+st.undo+' 次）';
-  if(!left.length){ended=true;return finish(true,'二十四箱年货都备齐了，祝你新岁平安！')}
-  if(tray.length>=7){
-    ended=true;finish(false,st.undo?'格子满了，还可撤回 '+st.undo+' 次。':'格子满了，试试先清掉挡住两层的牌。');
-    if(st.undo){
-     let back=document.createElement('button');back.textContent='撤回一步';back.className='takeBack';
+ let tray=computeTray();
+ const point=(r)=>({x:r.left+r.width/2,y:r.top+r.height/2,w:r.width});
+ const pos=el=>point(el.getBoundingClientRect());
+ const move=(x=0,y=0,s=1,a=0)=>'translate3d('+x+'px,'+y+'px,0) rotate('+a+'deg) scale('+s+')';
+ function animate(el,frames,duration,delay=0,fill='backwards'){
+   if(reduce||!el.animate)return;
+   return el.animate(frames,{duration,delay,fill,easing:'linear'})
+ }
+ function transient(r,cls,where,html='',size=where.w){
+   const e=document.createElement('div');
+   e.className=cls;e.innerHTML=html;
+   Object.assign(e.style,{left:(where.x-r.left-size/2)+'px',top:(where.y-r.top-size/2)+'px',width:size+'px',height:size+'px'});
+   layer.append(e);return e
+ }
+ function fx(el,frames,duration,delay=0){
+   const anim=animate(el,frames,duration,delay,'both');
+   if(!anim){el.remove();return}
+   anim.onfinish=anim.oncancel=()=>el.remove()
+ }
+ function reveal(init=false){
+   pieces.forEach(({id:n})=>{
+     const b=tiles[n],locked=covers[n].some(i=>!taken.has(i));
+     b.hidden=taken.has(n);
+     if(!init&&!b.hidden&&b.disabled&&!locked){
+       animate(b,[{filter:'brightness(.72)'},{filter:'brightness(1.22)',offset:.48},{filter:'brightness(1)'}],220)
+     }
+     b.disabled=b.hidden||locked
+   })
+ }
+ function positions(){
+   const m=new Map();
+   for(const slot of slots)if(slot.firstChild)m.set(+slot.firstChild.dataset.id,pos(slot.firstChild));
+   return m
+ }
+ function fly(node,a,b,angle=0,delay=0){
+   const dx=a.x-b.x,dy=a.y-b.y,z=a.w/b.w;
+   animate(node,[
+    {transform:move(dx,dy,z,angle)},
+    {offset:.26,transform:move(dx*.82,dy*.86-17,1.18,angle-6)},
+    {offset:.78,transform:move(dx*.08,dy*.09,.98,2)},
+    {offset:.87,transform:move(0,2,.91)},
+    {offset:.95,transform:move(0,-1,1.08)},
+    {transform:move()}
+   ],205,delay)
+ }
+ function syncRack(origins=new Map(),added=-1,interim=null){
+   const places=slots.map(pos);
+   slots.forEach((slot,j)=>{
+     let n=tray[j],face=slot.firstChild;
+     if(n===undefined){slot.replaceChildren();slot.className='';return}
+     const k=kind(n),to=places[j],from=origins.get(n);
+     if(!face||+face.dataset.id!==n){
+       face=document.createElement('i');face.className='stockFace';face.dataset.id=n;face.innerHTML=goods[k];
+       face.title=goodNames[k];slot.replaceChildren(face)
+     }else face.getAnimations?.().forEach(a=>a.cancel());
+     slot.className='occupied'+(tray.some(p=>n!==p&&kind(p)===k)?' pair':'');
+     if(!from)return;
+     if(n===added){face.style.zIndex='6';fly(face,from,to,from.x<to.x?-4:4);return}
+     face.style.zIndex='';
+     const dx=from.x-to.x,dy=from.y-to.y;
+     if(interim){
+       const gap=places[interim.indexOf(n)].x-to.x;
+       if(Math.abs(gap)+Math.abs(dx)+Math.abs(dy)>.25)
+        animate(face,[{transform:move(dx,dy)},{offset:.28,transform:move(gap)},{offset:.61,transform:move(gap)},{offset:.9,transform:move(-gap*.04)},{transform:move()}],475)
+     }else if(Math.abs(dx)+Math.abs(dy)>.25){
+       animate(face,[{transform:move(dx,dy)},{offset:.75,transform:move(-dx*.045)},{transform:move()}],155)
+     }
+   });
+   rack.classList.toggle('tight',tray.length>=6);
+   cap.textContent='空位 '+(7-tray.length)+' / 7';
+   undoButton.disabled=!st.order.length||!st.undo;
+   undoButton.textContent='撤回（剩 '+st.undo+' 次）';
+   packed.lastChild.textContent='装箱 '+(st.order.length-tray.length)/3+' / '+pieces.length/3
+ }
+ function pack(triple,all,origins,picked){
+   if(reduce||!layer.animate)return;
+   const t=performance.now();
+   streak=t-lastCombo<1950?streak+1:1;lastCombo=t;
+   const bounds=layer.getBoundingClientRect(),spots=triple.map(n=>pos(slots[all.indexOf(n)]));
+   const center=spots[1],w=center.w,target=pos(packed.firstChild);
+   const lift={...center,y:center.y-1.05*w};
+   triple.forEach((n,j)=>{
+     const side=j-1,p=spots[j],start=origins.get(n),arriving=n===picked;
+     const ghost=transient(bounds,'stockGhost',p,goods[kind(n)]);
+     const x=start.x-p.x,y=start.y-p.y;
+     fx(ghost,[
+       {transform:move(x,y,start.w/w),opacity:1},
+       {offset:.12,transform:arriving?move(x*.78,y*.82-14,1.19,-9):move(x*.45,y*.45,1.02)},
+       {offset:.39,transform:move(0,1,.95)},
+       {offset:.49,transform:move(0,-3,1.07),filter:'brightness(1.28)'},
+       {offset:.65,transform:move(side*w*.05,-w*.52,1.14,side*11),filter:'brightness(1.07)'},
+       {offset:.85,transform:move((center.x-p.x)*.95,-w*1.05,.88,-side*8),opacity:1},
+       {transform:move(center.x-p.x,-w*1.05,.32),opacity:0}
+     ],425)
+   });
+   const flash=transient(bounds,'parcelRing',lift);
+   fx(flash,[{transform:move(0,0,.28),opacity:1},{transform:move(0,0,2.36),opacity:0}],315,333);
+   for(let j=0;j<14;j++){
+     const angle=(j+.2)*Math.PI/7,r=w*(.92+(j%4)*.25),dx=Math.cos(angle)*r,dy=Math.sin(angle)*r*.78;
+     const spark=transient(bounds,j%3?'packSpark':'packStar',lift,j%3?'':'✦',j%3?7:15);
+     fx(spark,[{transform:move(0,0,.25),opacity:.5},{offset:.36,transform:move(.72*dx,.8*dy-6,1.12,120),opacity:1},{transform:move(dx,dy+10,.26,240),opacity:0}],365+j%4*28,351)
+   }
+   const dx=target.x-lift.x,dy=target.y-lift.y;
+   const gift=transient(bounds,'packGift',lift,parcelArt,w*1.28);
+   fx(gift,[
+    {transform:move(0,0,.25,-10),opacity:0},{offset:.23,transform:move(0,-5,1.09,6),opacity:1},
+    {offset:.43,transform:move(0,-3,.95,-4)},{offset:.63,transform:move(dx*.28,-15,.86,-8)},
+    {offset:.92,transform:move(dx,dy,.37),opacity:1},{transform:move(dx,dy,.25),opacity:0}
+   ],385,333);
+   const label=transient(bounds,'packLabel',lift,streak>1?streak+' 连消':'+1 箱',w*2.1);
+   fx(label,[{transform:move(0,-w*.5,.7),opacity:0},{offset:.25,transform:move(0,-w*1.1,1.03),opacity:1},{offset:.7,transform:move(0,-w*1.32),opacity:1},{transform:move(0,-w*1.74,.94),opacity:0}],550,319);
+   animate(packed,[{transform:move()},{transform:move(0,-3,1.14),color:'#dd341e'},{transform:move()}],255,652);
+ }
+ function result(){
+   if(!area.isConnected||!sheet.open||!ended)return;
+   if(st.order.length===pieces.length)return finish(true,'二十四箱年货都备齐了，祝你新岁平安！');
+   finish(false,st.undo?'格子满了，还可撤回 '+st.undo+' 次。':'格子满了，试试先清掉挡住两层的牌。');
+   if(st.undo){
+     const back=document.createElement('button');back.textContent='撤回一步';back.className='takeBack';
      area.querySelector('.finish').append(back);back.onclick=undo
-    }
-  }
+   }
  }
- board.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||ended)return;st.order.push(+b.dataset.good);draw()};
- $('#startOver').onclick=replay;$('#undoTile').onclick=undo;
- draw()
+ function checkEnd(){
+   if(st.order.length!==pieces.length&&tray.length<7)return;
+   ended=true;
+   if(st.order.length===pieces.length){undoButton.disabled=true;mark(id)}
+   endingTimer=setTimeout(result,reduce?0:tray.length?225:850)
+ }
+ function undo(){
+    if(!st.undo||!st.order.length||st.order.length===pieces.length)return;
+    clearTimeout(endingTimer);layer.replaceChildren();lastCombo=-1e4;
+    ended=false;stash[id]=st;area.querySelector('.finish')?.remove();
+    const before=positions(),n=st.order.pop();taken.delete(n);st.undo--;
+    tray=computeTray();reveal();syncRack(before);
+    const b=tiles[n];animate(b,[{opacity:.2,filter:'brightness(1.8)'},{opacity:1,filter:'brightness(1)'}],215)
+ }
+ board.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b||b.disabled||b.hidden||ended)return;
+    const n=+b.dataset.good,k=kind(n),before=positions();before.set(n,pos(b));
+    st.order.push(n);taken.add(n);reveal();
+    const all=[...tray,n].sort(orderByKind),triple=all.filter(t=>kind(t)===k);
+    if(triple.length===3){
+      tray=all.filter(t=>kind(t)!==k);
+      pack(triple,all,before,n);syncRack(before,n,all)
+    }else{tray=all;syncRack(before,n)}
+    checkEnd()
+ };
+ area.querySelector('#startOver').onclick=replay;undoButton.onclick=undo;
+ reveal(true);syncRack();checkEnd()
 }

@@ -40,4 +40,10 @@ header{top:max(15px,env(safe-area-inset-top));left:4%;right:4%}h1{font-size:clam
 nav button svg,nav button span[data-icon]{width:22px;height:22px}#zoom{display:none}#hint{font-size:12px}#stall{gap:6px;padding:8px;max-width:96%}#stall strong{font-size:18px}#stall small{font-size:12px}#collect{font-size:15px;padding:9px}#back,#next{width:26px}
 }
 @media(max-height:540px){#tray{bottom:9px}nav button{flex-direction:row;height:33px}#hint{display:none}#stall{position:fixed;bottom:58px}#stall small{display:none}}
-@media(max-width:365px){#help{display:none}#stall small{font-size:11px}}
+@media(max-width:365px){#stall small{font-size:11px}}
+#sheet .soundToggle{position:absolute;z-index:10;top:10px;left:11px;width:34px;height:34px;border-radius:50%;background:transparent;color:#893523}
+#sheet .soundToggle:hover{background:#92371d1a}
+.soundToggle svg{width:21px;height:21px}
+@media(max-width:420px){.tools{gap:4px}#book{padding:0 7px;gap:3px}#book em{font-size:11px}}
+@media(max-width:390px){.tools button{height:32px;width:32px}#book{width:auto}h1{font-size:24px}}
+@media(max-width:350px){.tools{gap:3px}.tools button{width:30px;height:30px}#book em{display:none}}

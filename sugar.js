@@ -13,7 +13,7 @@ function dropSweet(st){
  st.cool=.38;st.combo=0;st.now=st.next;st.next=spawnLevel();
  return true
 }
-function advanceCandy(st){
+function advanceCandy(st,onMerge){
  if(st.done)return;
  const dt=stepTime,b=st.balls;
  st.cool=Math.max(0,st.cool-dt);
@@ -42,6 +42,7 @@ function advanceCandy(st){
        b.splice(i,1);b[j]={k,r,x,y,vx:(a.vx+o.vx)*.35,vy:Math.min(0,(a.vy+o.vy)*.18)-45,tilt:0,age:0,key:++st.serial};
        st.combo++;let value=5*2**k*Math.min(st.combo,4);st.score+=value;st.top=Math.max(st.top,k);
        st.bursts.push({x,y,k,age:0,value,combo:st.combo,key:st.serial});
+       onMerge?.(k,st.combo);
        if(k===sweetR.length-1){st.done=1;for(const obj of b)bounds(obj);return}
        continue contacts
      }
@@ -92,7 +93,7 @@ function sugarGame(area,id,replay,finish){
   if(!prevTime)prevTime=time;
   if(time<=prevTime)return;
   acc+=Math.min(.65,(time-prevTime)/1000);prevTime=time;
-  while(acc>=stepTime){advanceCandy(st);acc-=stepTime}
+  while(acc>=stepTime){advanceCandy(st,fairSound.merge);acc-=stepTime}
  }
  function release(){progress(performance.now());dropSweet(st);draw()}
  box.onpointerdown=e=>{if(e.isPrimary){hold=e.pointerId;box.setPointerCapture(e.pointerId);aimTo(e)}};

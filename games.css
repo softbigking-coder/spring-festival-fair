@@ -15,7 +15,7 @@ dialog.game #close{z-index:10;top:10px;right:11px}
 #tileBoard,#maskGrid,#rack,.cutboard{width:100%;margin:0 auto;position:relative;border-radius:14px}
 #maskGrid,#rack,#tileBoard{background:linear-gradient(155deg,#673124,#42161b);box-shadow:inset 0 2px 7px #17061e80,0 0 0 2px #ad662e,inset 0 0 0 3px #ffd48444}
 #maskGrid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:4px;aspect-ratio:1;padding:8px;max-width:min(52dvh,420px);touch-action:none}
-#maskGrid button,#tileBoard button,#rack span{background:linear-gradient(#fff7db,#f5d49b);box-shadow:inset 0 -3px #c18142,0 2px 3px #260a13ab;border-radius:15%;padding:4%;min-height:0;min-width:0}
+#maskGrid button,#tileBoard button{background:linear-gradient(#fff7db,#f5d49b);box-shadow:inset 0 -3px #c18142,0 2px 3px #260a13ab;border-radius:15%;padding:4%;min-height:0;min-width:0}
 #maskGrid svg,#tileBoard svg,#rack svg{display:block;width:100%;height:100%;pointer-events:none}
 #maskGrid button.picked,#tileBoard button.spot{background:#ffe160;outline:3px solid #ff9a16;outline-offset:-2px;box-shadow:0 0 10px #ffd179;z-index:4}
 #maskGrid button.popping{animation:popout .25s both}
@@ -26,9 +26,26 @@ dialog.game #close{z-index:10;top:10px;right:11px}
 #tileBoard button:disabled{filter:brightness(.55) saturate(.65);opacity:1}
 #tileBoard button:active{transform:translate(-50%,-50%) scale(.9)}
 #rack{max-width:min(54dvh,420px);padding:6px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;border-radius:10px}
-#rack span{aspect-ratio:1}
-#rack span:empty{background:#280e18a6;box-shadow:inset 0 2px 3px #10031255,inset 0 0 0 1px #efbe7666}
-#rack svg{animation:arrive .19s ease-out}
+#rack span{position:relative;display:block;aspect-ratio:1;min-width:0;min-height:0;border-radius:15%;background:#280e18a6;box-shadow:inset 0 2px 3px #10031255,inset 0 0 0 1px #efbe7666}
+#rack.tight span:empty{box-shadow:inset 0 0 0 2px #ff785d,inset 0 0 11px #ff352388}
+#rack.tight+.stockScore #capacity{color:#be2813}
+.stockFace,.stockGhost{display:block;border-radius:15%;background:linear-gradient(#fff8df,#f8d997);box-shadow:inset 0 0 0 1px #ffeba9,inset 0 -3px #c18142,0 2px 5px #31071fa6}
+.stockFace{position:absolute;inset:0;z-index:5;padding:6%}
+#rack .pair .stockFace{background:linear-gradient(#fffadd,#ffd485);box-shadow:inset 0 0 0 2px #ffbd39,inset 0 -4px #d67c1c,0 0 8px #ffbd3a99}
+#packed{display:flex;align-items:center;gap:5px;transform-origin:left}
+#packed>svg{width:23px;height:23px}
+.packFX{position:absolute;inset:0;z-index:6;pointer-events:none}
+.packFX>div{position:absolute}
+.packFX svg{display:block;width:100%;height:100%}
+.stockGhost{padding:3px;box-shadow:inset 0 0 0 2px #ffd256,inset 0 -3px #d47732,0 0 13px 1px #ffb31dd9}
+.packGift{filter:drop-shadow(0 2px 3px #632418a8) drop-shadow(0 0 6px #ffd65c)}
+.parcelRing{background:radial-gradient(circle,#fffaab77,#ffbd2299 58%,#ffe78b 68%);border:2px solid #fff5b6;box-shadow:0 0 16px #ffbd36;border-radius:50%}
+.packStar{font:16px/1 Georgia,serif;color:#fff7bb;text-shadow:0 0 3px #e76607,0 0 7px #ffcb29}
+.packSpark{background:#ffc63d;border-radius:25% 65%}
+.packSpark:nth-child(even){background:#f8552a}
+.packLabel{display:grid;place-items:center;white-space:nowrap;font:bold 17px/1.25 var(--song);color:#fff7ca;text-shadow:0 1px 1px #992214}
+.packLabel:before{content:"";position:absolute;z-index:-1;border:1px solid #ffe197;background:linear-gradient(#e2421f,#ac1d12);box-shadow:0 2px 6px #50130d66;border-radius:20px;width:4.5em;height:1.65em}
+@media(max-width:380px),(max-height:600px){.packLabel{font-size:14px}#packed>svg{width:19px;height:19px}}
 @keyframes arrive{from{opacity:.3;transform:translateY(-10px)}}
 .cutboard{max-width:min(50dvh,410px);aspect-ratio:1;background:#ffefc9;box-shadow:inset 0 0 24px #b9844540,inset 0 0 0 1px #ca874a;overflow:hidden}
 canvas#paperArt{position:relative;display:block;pointer-events:auto;touch-action:none;cursor:crosshair;filter:drop-shadow(1px 3px 2px #92341740)}
