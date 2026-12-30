@@ -1,6 +1,38 @@
 'use strict';
-// The preview uses the same scene as the 3D view. Buttons, stamps and games work independently.
+// The fallback animation is rendered from the same Blender transforms as the interactive view.
 const still=$('#still'), enterEarly=$('#enterEarly'), sceneState=$('#sceneState');
+const filmStage=$('#filmStage'),film=$('#fairFilm');
+let filmTimer,filmStarted=false;
+still.onerror=()=>{still.onerror=null;still.src='assets/fair-preview.jpg'};
+function playFilm(){
+ if(in3D||!entered||!playing||document.hidden||sheet.open)return;
+ if(!filmStarted){
+   film.muted=true;film.defaultMuted=true;film.playsInline=true;
+   film.src=film.dataset.film;filmStarted=true
+ }
+ if(film.paused&&!film.error)film.play()?.catch(()=>{})
+}
+function syncFilm(){
+ if(!playing||document.hidden||sheet.open||in3D)film.pause();
+ else if(filmStarted||!loading3d)playFilm()
+}
+function endFilm(){
+ clearTimeout(filmTimer);
+ if(!filmStarted)return;
+ film.pause();film.removeAttribute('src');film.load();filmStarted=false;
+ film.classList.remove('show')
+}
+film.addEventListener('playing',()=>{if(!in3D)film.classList.add('show')});
+film.addEventListener('error',()=>{
+ film.classList.remove('show');
+ if(!in3D)filmStarted=false
+});
+document.addEventListener('visibilitychange',syncFilm);
+document.addEventListener('WeixinJSBridgeReady',syncFilm);
+for(const name of ['pointerup','click','touchend'])document.addEventListener(name,()=>{
+ if(!in3D&&entered&&film.paused&&(!loading3d||filmStarted))playFilm()
+},{passive:true});
+sheet.addEventListener('close',syncFilm);
 const lightMode=new URLSearchParams(location.search).get('lite')==='1';
 const wechat=/MicroMessenger/i.test(navigator.userAgent);
 const lightSpots=[[464,569,61,54],[578,562,57,58],[439,657,68,53],[417,770,83,67],[816,573,64,60],[880,651,73,60],[890,771,84,64],[732,800,99,66],[660,477,130,65]];
@@ -12,7 +44,7 @@ function placePreview(){
  flatX=width/2-660*flatScale-offset;
  flatY=height*.51-630*flatScale;
  const transform='translate3d('+flatX+'px,'+flatY+'px,0) scale('+flatScale+')';
- if(transform!==oldTransform){still.style.transform=transform;oldTransform=transform}
+ if(transform!==oldTransform){filmStage.style.transform=transform;oldTransform=transform}
 }
 function hitPreview(x,y){
  const u=(x-flatX)/flatScale,v=(y-flatY)/flatScale;
@@ -25,10 +57,13 @@ function hitPreview(x,y){
 }
 function enter(){
  if(entered)return;
- if(!in3D)fairStep(100,'灯市已开');
  entered=ready=true;clearTimeout(entryTimer);clearTimeout(window.fairWait);
  document.body.classList.add('ready');
- if(!in3D)sceneState.hidden=false;
+ if(!in3D){
+   sceneState.hidden=false;
+   if(loading3d&&step3d>=79)filmTimer=setTimeout(playFilm,900);
+   else playFilm()
+ }
  requestAnimationFrame(loop)
 }
 function progress3D(value,msg){
@@ -43,7 +78,7 @@ function lightView(label){
  placePreview();
  sceneState.disabled=false;sceneState.textContent=label;
  sceneState.hidden=false;
- enter()
+ enter();playFilm()
 }
 function nextPaint(){return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))}
 function loadThree(){
@@ -70,9 +105,9 @@ function readScene(name,onProgress,attempt=0){
  }
  return new Promise((resolve,reject)=>{
    const req=new XMLHttpRequest();
-   req.open('GET','assets/'+name+'.bin?v=2'+(attempt?'&retry='+attempt:''));
+   req.open('GET','assets/'+name+'.bin?v='+(name==='actors'?8:2)+(attempt?'&retry='+attempt:''));
    req.responseType='arraybuffer';
-   const size={fair:590463,dance:928804,show:241092,crowd:687218}[name];
+   const size={fair:590463,dance:928804,actors:735472}[name];
    // A progressing transfer can outlive a slow network. Only retry a stalled one.
    let timer;
    const watch=()=>{clearTimeout(timer);timer=setTimeout(()=>req.abort(),18000)};
@@ -102,22 +137,20 @@ async function unpack(name,onProgress=()=>{}){
    }
  }
 }
-async function loadDance(){
- if(loadDance.complete||!in3D||loadDance.active)return;
- loadDance.active=true;
- try{
-   if(smallScreen&&!window.offlineFair){
-     if(!sequence)motion(await unpack('show'));
-     if(!in3D)return;
-     sceneState.hidden=true;
-     motion(await unpack('crowd'))
-   }else motion(await unpack('dance'));
-   loadDance.complete=true;
-   if(in3D)sceneState.hidden=true
- }catch(e){
-   console.warn('舞狮动作暂未载入',e);
-   if(in3D){sceneState.hidden=false;sceneState.disabled=false;sceneState.textContent=sequence?'重试游客动画':'重试舞狮动画'}
- }finally{loadDance.active=false}
+async function animationData(report){
+ try{return {buf:await unpack('actors',report),packed:true}}
+ catch(e){
+   if(window.offlineFair||navigator.onLine===false)throw e;
+   return {buf:await unpack('dance',report),packed:false}
+ }
+}
+function createContext(options){
+ const modern=canvas.getContext('webgl2',options);
+ if(modern)return modern;
+ const legacy=canvas.getContext('webgl',options);
+ if(legacy&&legacy.getParameter(legacy.MAX_VERTEX_TEXTURE_IMAGE_UNITS)>0&&
+   ['OES_texture_float','WEBGL_depth_texture','OES_element_index_uint','OES_standard_derivatives'].every(ext=>legacy.getExtension(ext)))return legacy;
+ throw Error('WebGL unavailable')
 }
 let restoreByReload=false,loadAttempt=0;
 function lost3D(){
@@ -129,38 +162,46 @@ async function start3D(){
  loading3d=true;step3d=0;sceneState.disabled=true;
  progress3D(24,'点亮街灯');
  try{
-   const options={alpha:true,antialias:!smallScreen,powerPreference:smallScreen?'default':'high-performance'};
-   if(!window.WebGL2RenderingContext)throw Error('WebGL 2 unavailable');
-   let engineReady=false,download=0;
-   const report=()=>loading3d&&task===loadAttempt&&progress3D(24+(engineReady?22:0)+download*32,engineReady?'装点摊位':'点亮街灯');
-   const [engine,buf]=await Promise.all([
+   const options={alpha:true,antialias:true,powerPreference:'high-performance'};
+   if(!window.WebGL2RenderingContext&&!window.WebGLRenderingContext)throw Error('WebGL unavailable');
+   await nextPaint();
+   const gl=createContext(options);
+   let engineReady=false,download=0,poses=0;
+   function report(){
+     if(!loading3d||task!==loadAttempt)return;
+     const stage=!engineReady?'点亮街灯':download<1?'装点摊位':'迎接游人';
+     progress3D(24+(engineReady?12:0)+download*19+poses*23,stage)
+   }
+   const [engine,buf,data]=await Promise.all([
      loadThree().then(lib=>{engineReady=true;report();return lib}),
-     unpack('fair',fraction=>{download=Math.max(download,fraction);report()})
+     unpack('fair',p=>{download=Math.max(download,p);report()}),
+     animationData(p=>{poses=Math.max(poses,p);report()})
    ]);
    T=engine;
    progress3D(79,'搭起戏台');
    await nextPaint();
-   const gl=canvas.getContext('webgl2',options);
-   if(!gl||gl.isContextLost())throw Error('WebGL 2 unavailable');
+   if(gl.isContextLost())throw Error('WebGL context lost');
    restoreByReload=true;
    renderer=new T.WebGLRenderer({...options,canvas,context:gl});
    renderer.debug.onShaderError=()=>{throw Error('Shader not supported')};
    scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.1,90);camera.up.set(0,0,1);
    resize();await build(buf);
-   progress3D(96,'点亮庙会');
-   await nextPaint();aim();drawWorld();
+   progress3D(96,'舞狮登场');
+   motion(data.buf,data.packed);
+   await nextPaint();
+   clock=filmStarted&&film.currentTime?film.currentTime:0;
+   aim();drawWorld();
    if(gl.isContextLost())throw Error('WebGL context lost');
    await nextPaint();
    if(gl.isContextLost())throw Error('WebGL context lost');
-   in3D=true;
+   in3D=true;endFilm();
    document.body.classList.add('in3d');
    progress3D(100,'庙会开场');
    sceneState.hidden=true;clearTimeout(entryTimer);
-   if(!entered)setTimeout(enter,170);
-   loadDance()
+   if(!entered)setTimeout(enter,160)
  }catch(e){
-   console.warn('使用轻量版',e);
-   lightView('轻量版 · 重试 3D')
+   console.warn('使用动画版',e);
+   lightView('重试 3D')
  }finally{loading3d=false}
 }
 function init(){
@@ -172,13 +213,12 @@ function init(){
  }
  canvas.addEventListener('webglcontextlost',lost3D);
  sceneState.onclick=()=>{
-   if(in3D){sceneState.disabled=true;sceneState.textContent='动画载入中';loadDance();return}
    if(restoreByReload){location.reload();return}
    start3D()
  };
  enterEarly.hidden=false;enterEarly.onclick=enter;
  resize();
  if(lightMode){lightView('开启 3D');return}
- entryTimer=setTimeout(enter,wechat?1500:smallScreen?2400:3500);
+ entryTimer=setTimeout(enter,wechat?3200:smallScreen?3600:4500);
  start3D()
 }

@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "node split-motion.cjs && node build.cjs"
+    "build": "node pack-motion.cjs && node build.cjs"
   },
   "dependencies": {
     "esbuild": "0.25.12",

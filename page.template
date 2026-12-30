@@ -18,7 +18,7 @@
     <div id="step"><span id="stepName" role="status">点亮花灯</span><b id="percent">4%</b></div>
     <div class="loadActions">
       <button class="red" id="enterEarly" hidden>先逛庙会</button>
-      <a id="reload" href="?v=7&amp;lite=1" hidden>重新打开轻量版</a>
+      <a id="reload" href="?v=8&amp;lite=1" hidden>重新打开轻量版</a>
       <noscript>请在支持 JavaScript 的浏览器里打开</noscript>
     </div>
   </div>
@@ -41,7 +41,10 @@
 })();
 </script>
 <canvas id="sky"></canvas>
-<div id="preview"><img alt="" id="still" aria-hidden="true" draggable="false"></div>
+<div id="preview" aria-hidden="true"><div id="filmStage">
+<img alt="" id="still" draggable="false">
+<div id="motionWindow"><video id="fairFilm" loop muted playsinline webkit-playsinline x5-playsinline preload="none" disablepictureinpicture disableremoteplayback data-film="assets/fair-motion.mp4?v=8"></video></div>
+</div></div>
 <canvas id="world" aria-label="可左右转动的新春庙会三维场景" tabindex="0"></canvas>
 <canvas id="fx"></canvas>
 <div id="edge"></div>
@@ -75,7 +78,7 @@
 <audio id="fairMusic" loop preload="none" src="assets/gong-xi-fa-cai.mp3?v=4"></audio>
 <script>fairStep(9,'备好年货')</script>
 <script>/*FAIR_APP*/</script>
-<script>fairStep(15,'挂起招牌');document.getElementById('still').src="data:image/jpeg;base64,COVER_JPEG";</script>
+<script>fairStep(15,'挂起招牌');document.getElementById('still').src="data:image/webp;base64,COVER_WEBP";</script>
 <script>fairStep(21,'准备灯市');refresh();init();fairSound.start();</script>
 </body>
 </html>

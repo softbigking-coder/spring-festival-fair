@@ -1,6 +1,7 @@
 'use strict';
 let T,in3D=false;
 const smallScreen=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=600;
+const lowMemory=smallScreen&&navigator.deviceMemory>0&&navigator.deviceMemory<=2;
 const $=s=>document.querySelector(s), allEls=s=>[...document.querySelectorAll(s)];
 const canvas=$('#world'), fx=$('#fx'), pen=fx.getContext('2d');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, rad=Math.PI/180;
@@ -102,7 +103,7 @@ async function build(buf){
  palette=new Float32Array(bones*12);
  for(let j=0;j<bones;j++)palette[j*12]=palette[j*12+5]=palette[j*12+10]=1;
  tex=new T.DataTexture(palette,3,bones,T.RGBAFormat,T.FloatType);tex.needsUpdate=true;
- const mapSize=smallScreen?768:1536;
+ const mapSize=lowMemory?1024:1536;
  shadow=new T.WebGLRenderTarget(mapSize,mapSize,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
  shadow.depthTexture=new T.DepthTexture(mapSize,mapSize,T.UnsignedIntType);
  shcam=new T.OrthographicCamera(-17,17,17,-17,.1,62);
@@ -134,7 +135,7 @@ async function build(buf){
   let geo=new T.BufferGeometry();
   for(let [key,arr,dim] of [['position',xyz,3],['normal',nn,3],['tint',cols,4],['meta',meta,2]])geo.setAttribute(key,new T.BufferAttribute(arr,dim));
   geo.setIndex(new T.BufferAttribute(index,1));
-  let m=new T.ShaderMaterial({uniforms:{...uniforms,lit:{value:0}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+  let m=new T.ShaderMaterial({extensions:{derivatives:true},uniforms:{...uniforms,lit:{value:0}},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
   const obj=new T.Mesh(geo,m);obj.frustumCulled=false;obj.userData.id=j;
   groups[j]=obj;scene.add(obj);
  }
@@ -151,15 +152,25 @@ async function build(buf){
  fragmentShader:`varying vec3 hue;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(hue,.57*pow(max(0.,1.-r),3.2));}`,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  halos.renderOrder=2;scene.add(halos);
 }
-function motion(buf){
- const n=bones*12,low=new Float32Array(buf,0,n),step=new Float32Array(buf,n*4,n),d=new Uint16Array(buf,n*8);
- const merging=!!sequence;
- if(!merging)sequence=new Float32Array(n*288);
+function motion(buf,packed=true){
+ const n=bones*12,low=new Float32Array(buf,0,n),step=new Float32Array(buf,n*4,n);
+ const data=packed?new Uint8Array(buf,n*8):new Uint16Array(buf,n*8);
+ if(buf.byteLength!==n*(8+2*288))throw Error('Invalid motion data');
+ const frames=new Float32Array(n*288);
  for(let j=0;j<n;j++){
-  if(merging&&step[j]===0)continue;
-  let q=0;
-  for(let a=0;a<288;a++){q=(q+d[j*288+a])&65535;sequence[a*n+j]=low[j]+step[j]*q}
+  let q=0,speed=0,delta=0;
+  for(let a=0;a<288;a++){
+   const idx=j*288+a;
+   if(packed){
+    const code=data[idx]|data[idx+n*288]<<8;
+    delta=(delta+((code>>>1)^-(code&1)))&65535;
+    speed=(speed+delta)&65535
+   }else speed=data[idx];
+   q=(q+speed)&65535;
+   frames[a*n+j]=low[j]+step[j]*q
+  }
  }
+ sequence=frames
 }
 function aim(){
  camera.aspect=width/height;
@@ -171,7 +182,7 @@ function aim(){
  if(halos)halos.material.uniforms.scale.value=2.8*height*dpr*D/view.d
 }
 function drawWorld(){
- if(sequence&&playing){
+ if(sequence&&(playing||shadowN===0)){
   let a=clock*24%288,n=bones*12,p=(a|0)*n,q=((a|0)+1)%288*n,u=a%1;
   for(let j=0;j<n;j++)palette[j]=mix(sequence[p+j],sequence[q+j],u);
   tex.needsUpdate=true
@@ -180,7 +191,7 @@ function drawWorld(){
   let active=(mode==='shop'&&chosen+1===j)||(j===8&&mode==='lion')||(j===9&&mode==='stage');
   groups[j].material.uniforms.lit.value=j===hover?.8:active?.6+.27*Math.sin(clock*4):0
  }
- if(shadowN++%(smallScreen?6:3)===0){
+ if(shadowN++%(smallScreen?2:3)===0){
    scene.overrideMaterial=shade;halos.visible=false;renderer.setRenderTarget(shadow);renderer.render(scene,shcam);
    renderer.setRenderTarget(null);scene.overrideMaterial=null;halos.visible=true;
  }

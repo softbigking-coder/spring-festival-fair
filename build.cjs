@@ -11,12 +11,12 @@ function build(offline=false,modules=__dirname){
  const js=bundler.transformSync(scripts,{target,minifyWhitespace:true,minifySyntax:true,charset:'utf8'}).code;
  const style=['fair.css','games.css'].map(source).join('\n').replace(/[^{};]+:[^{};]*?dvh[^{};]*(?=[;}])/g,value=>value.replace(/dvh/g,'vh')+';'+value);
  const css=bundler.transformSync(style,{loader:'css',target,minify:true,charset:'utf8'}).code;
- const payload=offline?'window.offlineFair='+JSON.stringify({fair:binary('fair.bin'),dance:binary('dance.bin'),bounce:binary('bounce.wav')})+';\n'+source('assets/three160.min.js')+'\n':'';
+ const payload=offline?'window.offlineFair='+JSON.stringify({fair:binary('fair.bin'),actors:binary('actors.bin'),bounce:binary('bounce.wav')})+';\n'+source('assets/three160.min.js')+'\n':'';
  let html=source('page.template')
    .replace('/*FAIR_STYLES*/',()=>css)
    .replace('/*FAIR_APP*/',()=>payload+'\n'+gzip+'\n;'+js)
-   .replace('COVER_JPEG',()=>binary('fair-preview.jpg'));
- if(offline)html=html.replace(/src="assets\/gong-xi-fa-cai\.mp3[^"]*"/,()=> 'src="data:audio/mpeg;base64,'+binary('gong-xi-fa-cai.mp3')+'"');
+   .replace('COVER_WEBP',()=>binary('fair-poster.webp'));
+ if(offline)html=html.replace('data-film="assets/fair-motion.mp4?v=8"',()=> 'data-film="data:video/mp4;base64,'+binary('fair-motion.mp4')+'"').replace(/src="assets\/gong-xi-fa-cai\.mp3[^"]*"/,()=> 'src="data:audio/mpeg;base64,'+binary('gong-xi-fa-cai.mp3')+'"');
  return html;
 }
 if(require.main===module)fs.writeFileSync(path.join(__dirname,'index.html'),build());

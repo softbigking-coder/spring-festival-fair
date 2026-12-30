@@ -56,7 +56,8 @@ function framing(){
  return {x:0,y:0,z:a<.9?2.3:2.42,d:Math.max(17.9,Math.min(35,17.45/a)),p:a<.85?34:25,a:target.a,depth:33};
 }
 function resize(){
- width=document.documentElement.clientWidth||innerWidth;height=document.documentElement.clientHeight||innerHeight;dpr=Math.min(devicePixelRatio||1,smallScreen?1.5:1.75,Math.sqrt((smallScreen?950000:2400000)/(width*height)));
+ width=document.documentElement.clientWidth||innerWidth;height=document.documentElement.clientHeight||innerHeight;const cap=lowMemory?1500000:smallScreen?2600000:3300000;
+ dpr=Math.min(Math.max(devicePixelRatio||1,smallScreen?1.75:1.25),lowMemory?2:smallScreen?2.75:2,Math.sqrt(cap/(width*height)));
  for(let el of [fx,sky]){el.width=width*dpr;el.height=height*dpr;el.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
  skyPaint();if(renderer){renderer.setPixelRatio(dpr);renderer.setSize(width,height,false)}
  Object.assign(target,framing());Object.assign(view,target);if(camera)aim();placePreview();
@@ -79,8 +80,7 @@ function visit(m,id=0){
  if(m==='lion')target.a=9;
  if(m==='lion'||m==='stage'){
    if(!playing)$('#pause').click();
-   if(!in3D)tell(loading3d?'立体场景加载中，可以先逛摊位':'点右上角开启 3D，观看表演');
-   else if(!sequence)tell(loadDance.active?'表演准备中':'点右上角重试舞狮动画')
+   if(!in3D)playFilm()
  }
  $('#stall').hidden=m!=='shop';
  allEls('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===m));
@@ -132,7 +132,7 @@ function effects(dt){
  g.restore()
 }
 const sheet=$('#sheet'),paper=$('#paper');
-function modal(html,game=false){sheet.classList.toggle('game',game);paper.innerHTML=html;if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
+function modal(html,game=false){sheet.classList.toggle('game',game);paper.innerHTML=html;if(!sheet.open)sheet.showModal();syncFilm();sheet.scrollTop=0}
 function book(){
  let done=stamps.size===7;
  modal('<h2>新春集福册</h2><p>'+(done?'七福齐聚，愿你新岁常欢喜！':'已集 '+stamps.size+' / 7 枚福印，点一枚印章去逛摊。')+'</p><div class="seals">'+shops.map(([name,word],i)=>'<button data-id="'+i+'" class="'+(stamps.has(i)?'got':'')+'"><b>'+word+'</b>'+name.replace('窗花','')+'</button>').join('')+'</div><button class="red" id="gift">'+(done?'保存新春福笺':'去集福')+'</button>');
@@ -161,7 +161,7 @@ $('#collect').onclick=()=>{
  if(stamps.size===7){celebrate();book()}else tell('收下「'+shops[chosen][1]+'」字福印')
 };
 $('#pause').onclick=()=>{
- playing=!playing;let el=$('#pause');el.title=playing?'暂停动画':'继续播放';el.setAttribute('aria-label',el.title);icon(el,playing?'pause':'play')
+ playing=!playing;syncFilm();let el=$('#pause');el.title=playing?'暂停动画':'继续播放';el.setAttribute('aria-label',el.title);icon(el,playing?'pause':'play')
 };
 allEls('nav button').forEach(el=>el.onclick=()=>{let v=el.dataset.view;
  if(v==='fire')return celebrate();

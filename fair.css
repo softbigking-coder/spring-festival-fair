@@ -55,10 +55,15 @@ h2{font:700 30px var(--song);margin:0 0 12px;color:var(--seal);letter-spacing:.1
 #sceneState:disabled:after{content:'';position:absolute;bottom:1px;left:0;height:2px;background:#ffc456;width:var(--done,0%);transition:width .15s ease-out}
 #world{opacity:0}.in3d #world{opacity:1}
 #preview{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;contain:paint}
-#still{position:absolute;width:1320px;height:1240px;display:block;pointer-events:none;max-width:none;left:0;top:0;transform-origin:0 0}
+#filmStage{position:absolute;width:1320px;height:1240px;display:block;pointer-events:none;max-width:none;left:0;top:0;transform-origin:0 0}
 .in3d #preview{display:none}
-@media(max-aspect-ratio:1/1){#still{-webkit-mask-image:linear-gradient(transparent 14%,black 22%,black 97%,transparent);mask-image:linear-gradient(transparent 14%,black 22%,black 97%,transparent)}}
-@media(min-aspect-ratio:8/5){#still{mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
+#still{display:block;width:100%;height:100%;pointer-events:none}
+#motionWindow{position:absolute;left:30.707071%;top:35.268817%;width:45.252525%;height:49.892473%;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+#fairFilm{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;opacity:0;-webkit-mask-image:linear-gradient(transparent,#000 2%,#000 96%,transparent);mask-image:linear-gradient(transparent,#000 2%,#000 96%,transparent)}
+#fairFilm.show{opacity:1}
+#fairFilm::-webkit-media-controls{display:none!important}
+@media(max-aspect-ratio:1/1){#filmStage{-webkit-mask-image:linear-gradient(transparent 14%,black 22%,black 97%,transparent);mask-image:linear-gradient(transparent 14%,black 22%,black 97%,transparent)}}
+@media(min-aspect-ratio:8/5){#filmStage{mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
 @media(max-width:750px),(max-height:540px){#sceneState{right:4%;top:max(57px,calc(env(safe-area-inset-top) + 42px))}}
 @media(max-height:450px){.lantern{display:none}.welcome{transform:translateY(-8vh)}}
 @media(prefers-reduced-motion:reduce){.lantern{animation:none}}
