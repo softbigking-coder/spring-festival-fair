@@ -10,7 +10,7 @@ const greetings=[
  ['春桃','你听，鼓点又快起来了。','我爹在戏台边给我留了座。'],
  ['顾先生','一声锣响，好戏要开场喽。','戏看完了，我还想考考年画摊的掌柜。'],
  ['陈伯','去年这个时候，这儿还在下大雪呢。','今年带了孙女来，她净惦记那串糖人。'],
- ['阿梨','你去点点花灯摊，看看她说啥。','再多点几回，可别把人吓跑啦！'],
+ ['阿梨','我想拿压岁钱买盏荷花灯。','白天看着像朵花，夜里一亮，花心里还有只小蛙！'],
  ['福叔','借过，刚买的年货还热乎着呢。','给你拜年啦！祝你出门遇喜。'],
  ['芸娘','我家窗子还缺一对喜鹊。','等剪好了，一边一只，正好。'],
  ['石头','我在等人，约好了在灯下见。','这么多盏灯，我忘了问是哪盏。'],
@@ -78,17 +78,29 @@ function talkTo(i){
  const [name,...lines]=greetings[i];
  say(i,name,lines[turns[i]++%lines.length])
 }
-function lampLabel(){return seller.gone?'已收摊':seller.hits===10?'跑路中':seller.hits?'再点 '+seller.hits+'/10':'问摊主'}
+const lanternLines=[
+ '城管来了，不卖了！',
+ '嘘，先把灯吹了！',
+ '买灯？我这是照路用的。',
+ '价签？那是我写的灯谜！',
+ '这几盏？全是我家的！',
+ '别指了，人家往这儿看呢！',
+ '劳驾，帮我挡一下！',
+ '谁把我扁担藏起来了？',
+ '坏了，真往这边走了！',
+ '灯送你了，我先走一步！'
+];
+function lampLabel(){return seller.gone?'已收摊':'问摊主'}
 function lampTap(){
- if(seller.gone)return tell('摊主跑远啦，今晚收摊！');
+ if(seller.gone)return;
  if(seller.run>=0){if(!playing)$('#pause').click();return}
  seller.hits++;seller.age=0;
- if(seller.hits===10){
+ if(seller.hits===lanternLines.length){
   if(!playing)$('#pause').click();
   seller.run=0
  }
  if(!stamps.has(6))mark(6);
- refresh();say(sellerId,'花灯摊主　'+seller.hits+' / 10','城管来了，不卖了！')
+ refresh();say(sellerId,'花灯摊主',lanternLines[seller.hits-1])
 }
 function stepSeller(dt){
  const v=seller;

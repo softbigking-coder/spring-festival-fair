@@ -37,16 +37,23 @@ varying vec4 pigment;
 varying vec3 w,norm;
 varying float soft;
 uniform mat4 sunVP;
-uniform sampler2D depthImg;
+uniform highp sampler2D depthImg;
+uniform float shadowSize;
 uniform float lit;
 float shade(vec3 p){
  vec3 uv=(sunVP*vec4(p,1.)).xyz*.5+.5;
- vec2 dx=vec2(.00062,0.);
+ // Shift the filter weights continuously as a surface crosses a shadow texel.
+ vec2 pixel=uv.xy*shadowSize;
+ vec2 center=floor(pixel)+.5;
+ vec2 sub=pixel-center;
  float l=0.;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
- l+=step(uv.z-.00095,texture2D(depthImg,uv.xy+dx*float(i)+dx.yx*float(j)).x);
+  vec2 off=vec2(float(i),float(j));
+  vec2 weight=min(vec2(1.),vec2(1.5)-abs(off-sub));
+  float depth=texture2D(depthImg,(center+off)/shadowSize).x;
+  l+=weight.x*weight.y*smoothstep(.00065,.00125,uv.z-depth);
  }
- return l/9.;
+ return 1.-.25*l;
 }
 float pool(vec2 v){return 1./(1.+dot(v,v));}
 void main(){
@@ -116,7 +123,7 @@ async function build(buf){
  shadow.depthTexture=new T.DepthTexture(mapSize,mapSize,T.UnsignedIntType);
  shcam=new T.OrthographicCamera(-17,17,17,-17,3,62);
  shcam.up.set(0,0,1);shcam.position.set(-10,-16,24);shcam.lookAt(0,0,0);shcam.updateMatrixWorld();
- const uniforms={poses:{value:tex},boneN:{value:bones},depthImg:{value:shadow.depthTexture},sunVP:{value:new T.Matrix4().multiplyMatrices(shcam.projectionMatrix,shcam.matrixWorldInverse)},lit:{value:0}};
+ const uniforms={poses:{value:tex},boneN:{value:bones},depthImg:{value:shadow.depthTexture},shadowSize:{value:mapSize},sunVP:{value:new T.Matrix4().multiplyMatrices(shcam.projectionMatrix,shcam.matrixWorldInverse)},lit:{value:0}};
  shade=new T.ShaderMaterial({uniforms:{poses:uniforms.poses,boneN:uniforms.boneN},vertexShader:vertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});
  for(let j=0;j<buckets.length;j++){
   let records=buckets[j],num=0,len=0;
@@ -190,18 +197,21 @@ function aim(){
  if(halos)halos.material.uniforms.scale.value=2.8*height*dpr*D/view.d
 }
 function drawWorld(){
- if(sequence&&(playing||shadowN===0)){
+ // The pose texture and depth map must describe the very same frame.
+ const updateShadow=playing||shadowN===0;
+ if(sequence&&updateShadow){
   let a=clock*24%288,n=bones*12,p=(a|0)*n,q=((a|0)+1)%288*n,u=a%1;
   for(let j=0;j<n;j++)palette[j]=mix(sequence[p+j],sequence[q+j],u);
   tex.needsUpdate=true
  }
  for(let j=1;j<=9;j++){
-  let active=(mode==='shop'&&chosen+1===j)||(j===8&&mode==='lion')||(j===9&&mode==='stage');
-  groups[j].material.uniforms.lit.value=active?.55:j===hover?.42:0
+  let active=(mode==='shop'&&chosen+1===j)||(j===9&&mode==='stage');
+  groups[j].material.uniforms.lit.value=j===8?0:active?.55:j===hover?.42:0
  }
  poseSeller();
- if(shadowN++%(smallScreen?2:3)===0||(!seller.gone&&seller.run>=0)||seller.gone&&groups[12].userData.lastShadow!==true){
-   groups[12].userData.lastShadow=seller.gone;
+ if(updateShadow){
+   shadowN++;
+   groups[0].material.uniforms.shadowSize.value=shadow.width;
    scene.overrideMaterial=shade;halos.visible=false;renderer.setRenderTarget(shadow);renderer.render(scene,shcam);
    renderer.setRenderTarget(null);scene.overrideMaterial=null;halos.visible=true;
  }

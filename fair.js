@@ -151,7 +151,7 @@ function card(){
 }
 $('#close').onclick=()=>sheet.close();sheet.onclick=e=>{if(e.target===sheet){let r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()}};
 $('#book').onclick=book;$('#help').onclick=()=>{
- modal('<h2>逛庙会</h2><section><b>看看四周</b><br>左右拖动或按方向键转动视角，点「全景」回正。<br><br><b>赏表演</b><br>点舞狮或戏台打亮表演区，点夜空放烟花。<br><br><b>集七福</b><br>点摊位，或用「逛摊」左右切换。点行人聊聊，再点换一句。年画摊答判断题，花灯摊连点十次有惊喜。糖人、剪纸、面具和杂货摊可玩游戏赢福印。集齐七枚后可保存新春福笺。进度保存在本机浏览器。</section><button id="go" class="red">开始游览</button>');$('#go').onclick=()=>sheet.close()
+ modal('<h2>逛庙会</h2><section><b>看看四周</b><br>左右拖动或按方向键转动视角，点「全景」回正。<br><br><b>赏表演</b><br>点舞狮换个角度看表演，点戏台打亮舞台，点夜空放烟花。<br><br><b>集七福</b><br>点摊位，或用「逛摊」左右切换。点行人聊聊，再点换一句。年画摊答判断题。糖人、剪纸、面具和杂货摊可玩游戏赢福印。集齐七枚后可保存新春福笺。进度保存在本机浏览器。</section><button id="go" class="red">开始游览</button>');$('#go').onclick=()=>sheet.close()
 };
 $('#collect').onclick=()=>{
  if(chosen===6)return lampTap();

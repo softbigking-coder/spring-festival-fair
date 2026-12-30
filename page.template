@@ -18,7 +18,7 @@
     <div id="step"><span id="stepName" role="status">点亮花灯</span><b id="percent">4%</b></div>
     <div class="loadActions">
       <button class="red" id="enterEarly" hidden>先逛庙会</button>
-      <a id="reload" href="?v=9&amp;lite=1" hidden>重新打开轻量版</a>
+      <a id="reload" href="?v=10&amp;lite=1" hidden>重新打开轻量版</a>
       <noscript>请在支持 JavaScript 的浏览器里打开</noscript>
     </div>
   </div>
